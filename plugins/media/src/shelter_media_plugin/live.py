@@ -50,7 +50,6 @@ class LiveFeeds:
         self._listed = asyncio.Event()  # a stream source came, went or changed its status
         # The first sync after the start has run: a viewer may change the list from now on.
         self._first_sync = asyncio.Event()
-        self._stopped = asyncio.Event()  # `serve` has ended: no sync is coming
         self._kick = asyncio.Event()  # someone asked to watch: poll now
         self._kicked_until = 0.0
 
@@ -62,22 +61,14 @@ class LiveFeeds:
         with what it says, until cancelled."""
         self._asking.update(self._live_sources())
         self._changed.set()
-        try:
-            async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(self._sync_loop())
-                tasks.create_task(self._poll_loop())
-        finally:
-            self._stopped.set()
+        async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(self._sync_loop())
+            tasks.create_task(self._poll_loop())
 
     @property
     def first_sync(self) -> asyncio.Event:
         """Set once the first sync after the start has run. Only waited on outside."""
         return self._first_sync
-
-    @property
-    def stopped(self) -> asyncio.Event:
-        """Set once `serve` has ended: no sync is coming. Only waited on outside."""
-        return self._stopped
 
     def is_live(self, source_id: str) -> bool:
         """`source_id` is a stream source with a picture of its own."""

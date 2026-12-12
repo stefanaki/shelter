@@ -8,7 +8,7 @@ from shelter_core import Clients, Entity, Plugin, State
 from shelter.channels import Channels
 from shelter.config import HubSettings
 from shelter.db import ConnectionRows, Database, LastStates, Stores
-from shelter.operations import Operations, Proxies
+from shelter.operations import InFlight, Operations, Proxies
 from shelter.processes import NoProcesses, ProcessRunner
 from shelter.registry import Persister, Registry
 from shelter.routes import Routes
@@ -26,6 +26,7 @@ class Assembled:
     channels: Channels
     uis: PluginUis
     proxies: Proxies
+    in_flight: InFlight
 
 
 def assemble(
@@ -47,15 +48,17 @@ def assemble(
     roster, which the supervisor writes and operations and routes read, is what lets each be
     built without the other. Without a `runner` the hub runs no processes."""
     roster = Roster()
-    proxies = Proxies(registry)
-    operations = Operations(plugins, registry, roster, proxies)
-    routes = Routes(roster)
+    in_flight = InFlight()
+    proxies = Proxies(registry, in_flight)
+    operations = Operations(plugins, registry, roster, proxies, in_flight)
+    routes = Routes(roster, in_flight)
     channels = Channels()
     uis = PluginUis(plugins, locate_ui)
     host = HostParts(
         registry=registry,
         proxies=proxies,
         operations=operations,
+        in_flight=in_flight,
         channels=channels,
         routes=routes,
         clients=clients,
@@ -80,4 +83,4 @@ def assemble(
         uis,
         backoff=backoff,
     )
-    return Assembled(supervisor, operations, routes, channels, uis, proxies)
+    return Assembled(supervisor, operations, routes, channels, uis, proxies, in_flight)

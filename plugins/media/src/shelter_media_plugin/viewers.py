@@ -3,7 +3,6 @@ import logging
 from collections.abc import AsyncIterator, Awaitable
 
 from shelter_core import (
-    ConnectionUnavailable,
     InvalidArguments,
     NotFound,
     OperationFailed,
@@ -15,7 +14,7 @@ from shelter_core import (
 from shelter_media import Feed, StreamSource
 
 from shelter_media_plugin.engine import Engine, LiveBody
-from shelter_media_plugin.live import OFF, OWN_PICTURE, LiveFeeds
+from shelter_media_plugin.live import OWN_PICTURE, LiveFeeds
 from shelter_media_plugin.watched import Watched
 
 OPEN_TIMEOUT = 20.0  # an answer, the first bytes or a picture from a cold feed
@@ -36,7 +35,8 @@ class Viewers:
             raise NotFound(f"{source.id} has no live stream")
         # Before the first sync, a viewer's feed would hand the engine part of the list; and
         # the feed is read after it, so it is no older than the one the sync asked for.
-        await self._until_first_sync()
+        # The hub ends a viewer that still waits when the connection stops.
+        await self._feeds.first_sync.wait()
         stream = await source.stream(OWN_PICTURE)
         if not isinstance(stream, Feed):
             raise NotFound(f"{source.id} has no live stream")
@@ -48,17 +48,6 @@ class Viewers:
         if not watched.feed.has_picture:
             raise InvalidArguments(f"{source.id} has sound and no picture")
         return watched
-
-    async def _until_first_sync(self) -> None:
-        """Wait for the first sync, or raise `OFF` if the connection stops first."""
-        async with asyncio.TaskGroup() as tasks:
-            synced = tasks.create_task(self._feeds.first_sync.wait())
-            stopped = tasks.create_task(self._feeds.stopped.wait())
-            await asyncio.wait([synced, stopped], return_when=asyncio.FIRST_COMPLETED)
-            synced.cancel()
-            stopped.cancel()
-        if not self._feeds.first_sync.is_set():
-            raise ConnectionUnavailable(OFF)
 
     async def webrtc(self, source: StreamSource[State], offer: str) -> str:
         watched = await self._open(source)

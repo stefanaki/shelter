@@ -12,6 +12,7 @@ from shelter_automation.runs import Run
 from shelter_core import (
     ConfirmationRequired,
     Connection,
+    ConnectionUnavailable,
     InvalidArguments,
     NotFound,
     OperationFailed,
@@ -446,6 +447,22 @@ async def test_a_run_is_kept_when_its_automation_changes_meanwhile(home: Home) -
 
     assert await home.runs(slow) == [done]
     assert home.value(slow).last_run == done.started_at
+
+
+async def test_a_run_by_hand_ends_when_the_connection_restarts(home: Home) -> None:
+    slow = await home.save(name="Slow", steps=[{"delay": 5}, write("notes.shopping", "late")])
+    first = asyncio.create_task(home.run(slow))
+    await until(lambda: home.value(slow).running)
+
+    await home.hub.supervisor.change("automation", {})
+    await home.hub.until_status("automation", "running")
+
+    with pytest.raises(ConnectionUnavailable, match="automation"):
+        await first
+    # The restarted connection does not find it running, and no step of the old run goes on.
+    assert not home.value(slow).running
+    assert await home.runs(slow) == []
+    assert home.note("notes.shopping") == "milk"
 
 
 async def test_a_run_outlived_by_a_delete_is_not_kept(home: Home) -> None:

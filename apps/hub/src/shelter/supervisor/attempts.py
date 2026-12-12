@@ -47,6 +47,7 @@ class Attempts:
             store_settings=self._rows.save_settings,
             changed=self._changed,
             next_start=lambda: next(self._starts),
+            group=self.group,
         )
         self._roster.supervise(supervised)
         supervised.task = self.group.create_task(supervised.run(), name=f"supervise:{connection}")
@@ -77,8 +78,8 @@ class Attempts:
             return
         supervised.task.cancel()
         await asyncio.wait([supervised.task])
-        # An operation may still be saving from its caller's task; it finishes first. The
-        # stopped host refuses later saves.
+        # A save that an operation began goes on after the stop ended the operation; it
+        # finishes first. The stopped host refuses later saves.
         await supervised.saved()
         if self._roster.release(supervised):
             self._changed(connection)

@@ -328,14 +328,17 @@ async def test_a_save_under_way_finishes_before_a_settings_change(
         # Another writer holds the database, so the connection's save waits inside it.
         with closing(sqlite3.connect(tmp_path / "shelter.db", isolation_level=None)) as writer:
             writer.execute("BEGIN IMMEDIATE")
-            async with asyncio.TaskGroup() as group:
-                group.create_task(hub.call("home", "hello.rotate", {"token": "new"}))
-                await held.wait()
-                group.create_task(hub.supervisor.change("home", {"greeting": "yo"}))
-                await hub.until_status("home", "stopped")
-                # Without waiting for the save, the change would be stored first.
-                await asyncio.sleep(0.02)
-                writer.execute("COMMIT")
+            rotating = asyncio.ensure_future(hub.call("home", "hello.rotate", {"token": "new"}))
+            await held.wait()
+            changing = asyncio.ensure_future(hub.supervisor.change("home", {"greeting": "yo"}))
+            await hub.until_status("home", "stopped")
+            # The stop ended the operation, not its save.
+            with pytest.raises(ConnectionUnavailable, match="home"):
+                await rotating
+            # Without waiting for the save, the change would be stored first.
+            await asyncio.sleep(0.02)
+            writer.execute("COMMIT")
+            await changing
 
         stored = await hub.rows.get("home")
         assert stored is not None

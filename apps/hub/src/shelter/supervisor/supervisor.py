@@ -56,6 +56,7 @@ class Supervisor:
         self._registry = registry
         self._roster = roster
         self._runner = host.runner
+        self._in_flight = host.in_flight
         self._processes_data_dir = host.processes_data_dir
         self._persister = persister
         self._uis = uis
@@ -83,7 +84,8 @@ class Supervisor:
         await asyncio.to_thread(self._uis.load)
         restored = await self._persister.restore()
         log.info("restored the last state of %d entities", restored)
-        async with asyncio.TaskGroup() as group:
+        # Outermost: the calls into the connections live in it, and end before it does.
+        async with self._in_flight.holding(), asyncio.TaskGroup() as group:
             self._attempts.group = group
             persisting = group.create_task(self._persister.run(), name="persister")
             try:

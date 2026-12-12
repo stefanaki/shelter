@@ -26,11 +26,12 @@ from shelter_core import (
 
 from shelter.channels import Channels
 from shelter.db import Stores
-from shelter.operations import Operations, Proxies
+from shelter.operations import InFlight, Operations, Proxies
 from shelter.processes import ConnectionProcesses, ProcessRunner
 from shelter.registry import Registry
 from shelter.routes import ConnectionRoutes, Routes
 from shelter.supervisor.door import HubDoor
+from shelter.tasks import cancelling
 
 # `stop()` may release devices over the network; it does not hold up a restart for longer.
 STOP_TIMEOUT = 10.0
@@ -45,6 +46,7 @@ class HostParts:
     registry: Registry
     proxies: Proxies
     operations: Operations
+    in_flight: InFlight
     channels: Channels
     routes: Routes
     clients: Clients
@@ -107,6 +109,7 @@ class Host:
         self._jobs = 0
         self._closed = False
         self._connection: Connection[Settings] | None = None
+        parts.in_flight.started(connection)
 
     def build(self) -> Connection[Settings]:
         """The plugin's connection, which may use every member of its host in `__init__`."""
@@ -228,8 +231,8 @@ class Host:
             self._log.warning("stopping old processes failed: %s", describe_error(err))
 
     async def close(self) -> None:
-        """After its tasks have ended: drop its watchers, channels and routes, stop the
-        connection, and leave its entities offline."""
+        """After its tasks have ended: drop its watchers, channels and routes, end the calls
+        under way into it, stop the connection, and leave its entities offline."""
         self._closed = True
         # First, so nothing calls into a connection while it stops.
         self._door.close()
@@ -238,6 +241,7 @@ class Host:
             remove()
         self._processes.close()
         try:
+            await self._end_calls()
             if self._connection is not None:
                 async with asyncio.timeout(STOP_TIMEOUT):
                     await self._connection.stop()
@@ -245,6 +249,14 @@ class Host:
             self._log.warning("stop failed: %s", describe_error(err), exc_info=True)
         finally:
             self._parts.registry.stopped(self._id)
+
+    async def _end_calls(self) -> None:
+        """A call that does not end when cancelled does not hold up the stop for longer."""
+        try:
+            async with asyncio.timeout(STOP_TIMEOUT):
+                await self._parts.in_flight.stopped(self._id)
+        except TimeoutError:
+            self._log.warning("calls under way did not end within %g s", STOP_TIMEOUT)
 
     def _check_open(self) -> None:
         if self._closed:
@@ -265,10 +277,3 @@ class Host:
                     self._log.warning("%s failed: %s", name, describe_error(err), exc_info=True)
                 self._failing[key] = f"{name}: {describe_error(err)}"
             await asyncio.sleep(seconds)
-
-
-def cancelling() -> bool:
-    """The current task is being cancelled, though an error may have replaced the
-    `CancelledError`."""
-    task = asyncio.current_task()
-    return task is not None and task.cancelling() > 0

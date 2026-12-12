@@ -305,7 +305,7 @@ async def test_a_viewer_waiting_for_the_first_sync_hears_when_the_media_connecti
         async with asyncio.timeout(1.0):
             response = await snapshot
         assert response.status_code == 503
-        assert response.json() == {"detail": live.OFF}
+        assert response.json() == {"detail": "connection 'media' has stopped"}
 
 
 # -- who may watch ---------------------------------------------------------------------

@@ -15,6 +15,7 @@ from shelter_core import (
 
 from shelter.operations.bounded import bounded
 from shelter.operations.catalog import HUB_NAMESPACES, Connections, OperationCatalog
+from shelter.operations.in_flight import InFlight
 from shelter.operations.proxies import Proxies
 from shelter.registry import Registry
 
@@ -29,10 +30,12 @@ class Operations:
         registry: Registry,
         connections: Connections,
         proxies: Proxies,
+        in_flight: InFlight,
     ) -> None:
         self._registry = registry
         self._connections = connections
         self._proxies = proxies
+        self._in_flight = in_flight
         self._catalog = OperationCatalog(plugins, registry, connections)
         self._hub: dict[str, object] = {}
 
@@ -80,7 +83,12 @@ class Operations:
         if spec.meta.confirm and not confirmed:
             raise ConfirmationRequired(f"{op} needs a person's approval")
         what = f"{op} on {target} for {caller.name}"
-        return await bounded(what, spec.meta.timeout, method(**kwargs))
+        if self._catalog.is_hub(spec.id):
+            return await bounded(what, spec.meta.timeout, method(**kwargs))
+        # An entity's operation runs in its connection: `<connection>.<local id>`.
+        connection = target if spec.target is None else target.rpartition(".")[0]
+        call = self._in_flight.run(connection, method(**kwargs))
+        return await bounded(what, spec.meta.timeout, call)
 
     def _method(self, spec: OperationSpec, target: str) -> Callable[..., Awaitable[object]]:
         if self._catalog.is_hub(spec.id):

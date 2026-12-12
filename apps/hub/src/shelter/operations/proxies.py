@@ -19,6 +19,7 @@ from shelter_core import (
 )
 
 from shelter.operations.bounded import bounded, failed
+from shelter.operations.in_flight import InFlight
 from shelter.registry import Registry
 
 
@@ -28,8 +29,11 @@ class Proxies:
     `method_timeout` bounds a coroutine method that is no operation, unless the caller of
     `get` gives its own bound."""
 
-    def __init__(self, registry: Registry, *, method_timeout: float = 10.0) -> None:
+    def __init__(
+        self, registry: Registry, in_flight: InFlight, *, method_timeout: float = 10.0
+    ) -> None:
         self._registry = registry
+        self._in_flight = in_flight
         self._method_timeout = method_timeout
         self._classes: dict[type[Entity[State]], type[EntityProxy]] = {}
 
@@ -67,7 +71,7 @@ class Proxies:
         timeout: float | None,
     ) -> E:
         bound = self._method_timeout if timeout is None else timeout
-        proxy = proxy_class(entity_id, self._registry, bound)
+        proxy = proxy_class(entity_id, self._registry, self._in_flight, bound)
         # Always true: the proxy class subclasses `cls`. The check gives pyright the type.
         if not isinstance(proxy, cls):
             raise TypeError(f"{type(proxy).__name__} is not a {cls.__name__}")
@@ -81,9 +85,12 @@ class EntityProxy:
 
     _interface: ClassVar[type[Entity[State]]]
 
-    def __init__(self, entity_id: str, registry: Registry, method_timeout: float) -> None:
+    def __init__(
+        self, entity_id: str, registry: Registry, in_flight: InFlight, method_timeout: float
+    ) -> None:
         self._proxied_id = entity_id
         self._proxy_registry = registry
+        self._proxy_in_flight = in_flight
         self._proxy_method_timeout = method_timeout
 
     def __repr__(self) -> str:
@@ -217,7 +224,8 @@ class EntityProxy:
         async def forward(self: EntityProxy, *args: object, **kwargs: object) -> object:
             method = getattr(self._proxied(), name)
             timeout = self._proxy_method_timeout if operation_timeout is None else operation_timeout
-            return await bounded(f"{name} on {self.id}", timeout, method(*args, **kwargs))
+            call = self._proxy_in_flight.run(self.connection, method(*args, **kwargs))
+            return await bounded(f"{name} on {self.id}", timeout, call)
 
         forward.__name__ = forward.__qualname__ = name
         return forward

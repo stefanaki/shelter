@@ -299,7 +299,7 @@ class Automations(Connection[AutomationSettings]):
 
     def _publish(self, saved: SavedAutomation) -> None:
         next_run = self._schedule.next_run(saved.triggers, self.now()) if saved.enabled else None
-        # After a stop the entity is detached, so a run by hand that goes on reports nothing.
+        # After a stop the entity is detached, so a run that the stop ends reports nothing.
         self.entities[saved.id].state = automation_state(
             saved,
             running=saved.id in self._running,

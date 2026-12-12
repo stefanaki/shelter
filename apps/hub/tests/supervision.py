@@ -12,7 +12,7 @@ from shelter.auth import PairedClients
 from shelter.channels import Channels
 from shelter.config import HubSettings
 from shelter.db import ClientRows, ConnectionRows, Database, Stores
-from shelter.operations import Operations
+from shelter.operations import InFlight, Operations
 from shelter.processes import ProcessRunner
 from shelter.registry import Registry
 from shelter.routes import Routes
@@ -35,6 +35,7 @@ class SupervisedHub:
     routes: Routes
     channels: Channels
     uis: PluginUis
+    in_flight: InFlight
     registry: Registry
     clients: PairedClients
     database: Database
@@ -138,6 +139,7 @@ async def supervising(
                     built.routes,
                     built.channels,
                     built.uis,
+                    built.in_flight,
                     registry,
                     clients,
                     database,

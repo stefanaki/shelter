@@ -15,7 +15,8 @@ from shelter_core import (
 
 from shelter.supervisor.backoff import Backoff
 from shelter.supervisor.health import Health, connection_health
-from shelter.supervisor.host import Host, HostParts, cancelling
+from shelter.supervisor.host import Host, HostParts
+from shelter.tasks import Owned, cancelling
 from shelter.validation import explain
 from shelter.wire import RunStatus
 
@@ -39,6 +40,7 @@ class Supervised:
         store_settings: StoreSettings,
         changed: Callable[[str], None],
         next_start: Callable[[], int],
+        group: asyncio.TaskGroup,
     ) -> None:
         self.id = connection
         self.plugin = plugin
@@ -51,6 +53,8 @@ class Supervised:
         self._store_settings = store_settings
         self._changed = changed
         self._next_start = next_start
+        # The supervisor's: a save outlives the attempt that began it.
+        self._group = group
         # When its last start began, by the hub's count: a lower one began earlier.
         self.began = -1
         # Validated from `stored` when `run` begins; a save replaces it.
@@ -155,7 +159,27 @@ class Supervised:
             raise
 
     async def _save(self, changes: Mapping[str, object]) -> Settings:
-        """The connection's own change; its later attempts start with it too."""
+        """The connection's own change; its later attempts start with it too. A save under
+        way finishes though its caller is cancelled, as a stop cancels an operation: a
+        refreshed token must not be lost. `saved` waits for it."""
+        saving = Owned(self._group, self._store(changes))
+        try:
+            await asyncio.shield(saving.task)
+        except asyncio.CancelledError:
+            saving.task.add_done_callback(lambda _: self._report(saving))
+            raise
+        return saving.result()
+
+    def _report(self, saving: Owned[Settings]) -> None:
+        """Nobody waits for this save any more, so its failure is logged."""
+        if saving.task.cancelled():
+            return
+        try:
+            saving.result()
+        except Exception as err:
+            log.warning("%s: saving its settings failed: %s", self.id, describe_error(err))
+
+    async def _store(self, changes: Mapping[str, object]) -> Settings:
         async with self._saving:
             assert self._settings is not None
             current = self._settings

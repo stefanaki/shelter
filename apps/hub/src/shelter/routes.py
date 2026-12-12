@@ -16,7 +16,7 @@ from shelter_core import (
     RouteResponse,
 )
 
-from shelter.operations import Connections
+from shelter.operations import Connections, InFlight
 from shelter.operations.bounded import bounded
 
 _LITERAL = re.compile(r"[a-z0-9_.-]+")
@@ -174,8 +174,9 @@ class ConnectionRoutes:
 class Routes:
     """The routes of every running connection, by connection id."""
 
-    def __init__(self, connections: Connections) -> None:
+    def __init__(self, connections: Connections, in_flight: InFlight) -> None:
         self._connections = connections
+        self._in_flight = in_flight
         self._serving: dict[str, ConnectionRoutes] = {}
 
     def attach(self, connection: str, routes: ConnectionRoutes) -> Callable[[], None]:
@@ -221,4 +222,5 @@ class Routes:
             raise PermissionDenied(f"{found.where} is for owners")
         else:
             reply = route.handler(RouteRequest(found.values, query, headers, caller))
-        return await bounded(found.where, route.timeout, reply)
+        call = self._in_flight.run(found.connection, reply)
+        return await bounded(found.where, route.timeout, call)
