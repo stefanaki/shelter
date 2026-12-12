@@ -129,6 +129,7 @@ class Steps:
         if not any(run.toolset.sees(id) for id in ids):
             raise NotFound(f"no entity {', '.join(ids)}")
         states: list[JsonValue] = []
+        read: list[str] = []
         for id in ids:
             current = self._hub.state(id)
             if not run.toolset.sees(id):
@@ -139,6 +140,9 @@ class Steps:
                 states.append({"id": id, "status": current.status, "value": None})
             else:
                 states.append(_value(id, current.status, current.value.model_dump(mode="json")))
+                read.append(id)
+        # What the agent looked at comes with the answer as its card.
+        _show(run, read)
         return _dumps({"states": states})
 
     async def _own(self, run: Run, tool: str, args: dict[str, JsonValue]) -> JsonValue:
@@ -149,8 +153,7 @@ class Steps:
                 ]
                 if not shown:
                     raise InvalidArguments("give at least one entity from the home snapshot")
-                run.shown.append(Shown(entities=shown))
-                run.relay.emit(AgentEvent(run=run.id, event="show", entities=shown))
+                _show(run, shown)
                 return {"shown": list[JsonValue](shown)}
             case "remember":
                 fact = await self._store.add_fact(_parse(RememberArgs, args).fact, run=run.id)
@@ -179,6 +182,16 @@ def _announce(run: Run, step: Step) -> None:
             error=step.error,
         )
     )
+
+
+def _show(run: Run, entities: list[str]) -> None:
+    """Put the entities' cards in the reply, each once a run."""
+    before = {id for shown in run.shown for id in shown.entities}
+    new = [id for id in entities if id not in before]
+    if not new:
+        return
+    run.shown.append(Shown(entities=new))
+    run.relay.emit(AgentEvent(run=run.id, event="show", entities=new))
 
 
 def _arguments(call: ToolCall) -> dict[str, JsonValue]:

@@ -793,7 +793,8 @@ render with the SDK's `Markdown`.
   scrolls in its own ScrollArea and the input stays below it. Its header holds
   `ChatActions` on the phone: New, and the conversations in a Sheet.
 - `show` events draw entity cards in the answer, with the card frame at the type's default
-  size (`cardBox`, narrowed to the message on a phone).
+  size (`cardBox`, narrowed to the message on a phone). The agent shows what it read with
+  `state` too (architecture §7.1), so "the week's weather" comes with the weather card.
 - A step's line is `stepLabel` of its `{target, op, args}`; an agent's own tool has no
   target. A confirmation shows the call as `op target args`.
 - **Conversation list:** a Sheet (phone) or the chat's own left panel (desktop): past

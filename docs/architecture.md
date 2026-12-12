@@ -913,6 +913,9 @@ it acts on as `target`; the tools are those of the entities the asking client se
   (a week's forecast with its next 24 hours fits whole). A longer one loses whole items from
   the end of its longest list until it fits, with a note naming the list and how many of its
   items stay, so it is still valid JSON and its shorter lists (a forecast's days) stay whole.
+- **Cards in the answer.** `show` puts entities' cards in the reply (`show` events, the run's
+  `shown`); an entity read with `state` comes with its card as well, and each entity shows
+  once a run.
 
 ### 7.2 Media
 

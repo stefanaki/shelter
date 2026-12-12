@@ -4,7 +4,18 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 
 import pytest
-from agent_home import ALIEN, Home, LightState, Person, Rig, Sky, ask, forecast, serve
+from agent_home import (
+    ALIEN,
+    WEEK,
+    Home,
+    LightState,
+    Person,
+    Rig,
+    Sky,
+    ask,
+    forecast,
+    serve,
+)
 from scripted_model import calls, say
 from shelter_agent import PLUGIN, steps
 from shelter_agent.agent import NO_MODEL
@@ -341,6 +352,28 @@ async def test_state_cuts_a_long_value_by_whole_items_of_its_longest_list(home: 
     assert kept == full["hourly"][: len(kept)]
     assert entry["note"] == f"value cut: hourly has the first {len(kept)} of 400 items"
     assert len(json.dumps(entry["value"], separators=(",", ":"))) <= steps.MAX_VALUE_CHARS
+
+
+async def test_state_reads_a_week_s_forecast_whole_and_shows_its_card(home: Rig) -> None:
+    home.model.add(
+        calls(("state", {"entities": ["weather.home"]})),
+        calls(("show", {"entities": ["weather.home", "home.living"]})),
+        say("Dry all week."),
+    )
+    person = Person()
+
+    run = await home.agent.run(ask("the week's weather"), person)
+
+    (entry,) = json.loads(tool_results(home.model.sent[1][0])[-1])["states"]
+    assert "note" not in entry
+    assert len(entry["value"]["daily"]) == WEEK
+    assert len(entry["value"]["hourly"]) == 24
+    # What the agent read comes with its card; showing it again adds only what is new.
+    assert [s.entities for s in run.shown] == [["weather.home"], ["home.living"]]
+    assert [e.entities for e in person.events if e.event == "show"] == [
+        ["weather.home"],
+        ["home.living"],
+    ]
 
 
 async def test_the_snapshot_comes_last_and_the_prefix_before_it_stays(home: Rig) -> None:

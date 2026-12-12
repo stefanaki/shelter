@@ -153,7 +153,9 @@ def _own_tools(caller: Caller, entities: tuple[EntityInfo, ...]) -> list[Tool]:
             _own(
                 SHOW,
                 "Show the live cards of some entities in the reply. Use it when the person asks "
-                "to see or check something; the cards carry the numbers, so don't repeat them.",
+                "to see or check something, and when the answer is about some entities' state "
+                "(which lights are offline, what is playing); the cards carry the numbers, so "
+                "don't repeat them.",
                 schema,
             )
         )
@@ -163,7 +165,8 @@ def _own_tools(caller: Caller, entities: tuple[EntityInfo, ...]) -> list[Tool]:
             _own(
                 STATE,
                 "Read entities' full current values as JSON: what the 'Home right now' "
-                "summary leaves out, such as a forecast's hours or a player's tracks.",
+                "summary leaves out, such as a forecast's hours or a player's tracks. Their "
+                "cards come with the reply.",
                 schema,
             )
         )

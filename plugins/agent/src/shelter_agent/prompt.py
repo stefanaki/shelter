@@ -23,7 +23,9 @@ step. "The lights" with no name means every light.
 - To play something: search the matching library (media_library_search), then \
 media_player_play the item's id on a player. A player that is off is turned on by \
 media_player_play itself.
-- When the person asks to see or check something, call show.
+- When the person asks to see or check something, or the answer is about some entities' \
+state (the lights that are offline, what is playing), call show with them. Entities read \
+with state are shown already.
 - A camera is a stream source. show puts its live picture in the reply; to put it on a \
 TV, call media_player_play with the camera's entity id as the item.
 - If a tool fails, don't repeat the same call. Try another way if there is an obvious one, \
