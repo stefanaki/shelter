@@ -6,6 +6,7 @@ import {
   type Entity,
   type IssueOut,
   type Locale,
+  type StepLabelOptions,
 } from "@shelter/sdk";
 import type { Translate } from "./i18n";
 import type {
@@ -22,6 +23,13 @@ export const automation = operations<AutomationOperations>();
 export const AUTOMATION = "automation.automation";
 
 export type Step = Call | Delay;
+
+/** A step's label in short: without the ids that say nothing to a person (a media item's),
+ * and with a search's text in quotes. */
+export const STEP_LABEL: StepLabelOptions = {
+  hide: ["item", "node", "cursor"],
+  quote: ["query"],
+};
 export const isDelay = (s: Step): s is Delay => "delay" in s;
 
 export type Trigger = NonNullable<SavedAutomation["triggers"]>[number];

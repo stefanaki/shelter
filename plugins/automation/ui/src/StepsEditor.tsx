@@ -23,6 +23,7 @@ import { useState } from "react";
 import {
   automation,
   isDelay,
+  STEP_LABEL,
   type Step,
   type StepRefusal,
 } from "./automations";
@@ -83,7 +84,7 @@ export function StepsEditor(props: {
             <ListRow
               key={i}
               wrap
-              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel(s, entities)}`}
+              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel(s, entities, STEP_LABEL)}`}
               actions={
                 <>
                   <IconButton

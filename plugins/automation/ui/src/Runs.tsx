@@ -10,7 +10,7 @@ import {
   useLocale,
 } from "@shelter/sdk";
 import { useEffect, useState } from "react";
-import { automation, when } from "./automations";
+import { automation, STEP_LABEL, when } from "./automations";
 import { useT, type MessageKey } from "./i18n";
 import type { Run, StepResult } from "./types.gen";
 
@@ -52,6 +52,7 @@ export function Runs({ id, lastRun }: { id: string; lastRun: number | null }) {
       ? stepLabel(
           { target: s.target ?? null, op: s.op, args: s.args ?? {} },
           entities,
+          STEP_LABEL,
         )
       : t("auto.wait", { seconds: s.delay ?? 0 });
 

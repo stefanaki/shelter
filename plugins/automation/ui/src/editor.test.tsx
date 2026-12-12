@@ -362,6 +362,29 @@ test("an owner edits a scene's steps from its view; a stopped target and a missi
   expect(host.route.navigate).not.toHaveBeenCalled();
 });
 
+test("a step's title leaves out a media item's id and quotes a search", async () => {
+  const media: SavedAutomation = {
+    ...MOVIE,
+    steps: [
+      {
+        target: "spotify.pc",
+        op: "media.player.play",
+        args: { item: "spotify.library:abc", resume: true },
+      },
+      {
+        target: "jellyfin.library",
+        op: "media.library.search",
+        args: { query: "bbc.com" },
+      },
+    ],
+  };
+  shell(["automation", "movie_night"], [...lights, movieNight], [], media);
+  await screen.findByText("1. media.player.play · spotify.pc · resume");
+  expect(
+    screen.getByText("2. media.library.search · jellyfin.library · “bbc.com”"),
+  ).toBeTruthy();
+});
+
 test("an action with one target takes it, and an edit leaves `enabled` to the hub", async () => {
   const host = shell(["automation", "movie_night"], [...lights, movieNight]);
   await screen.findByText("1. tapo.light.set · tapo.lamp · brightness 10");

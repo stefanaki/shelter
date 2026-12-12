@@ -111,10 +111,15 @@ function problemText(turn: ChatTurn, t: Translate): string | null {
   }
 }
 
+const CHAT_STEP_OPTIONS = {
+  hide: ["item", "node", "cursor"],
+  quote: ["query", "fact"],
+} as const;
+
 function Step({ step }: { step: ChatStep }) {
   const t = useHub((s) => s.t);
   // Re-renders only when the label changes.
-  const label = useHub((s) => stepLabel(step, s.entities));
+  const label = useHub((s) => stepLabel(step, s.entities, CHAT_STEP_OPTIONS));
   return (
     <Tool data-step={step.call} data-status={step.status}>
       <ToolHeader state={step.status} title={label} />

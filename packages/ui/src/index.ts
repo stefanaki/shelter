@@ -81,7 +81,7 @@ export {
   type Stored,
   type Suggest,
 } from "./forms";
-export { stepLabel, type LabelledStep } from "./steps";
+export { stepLabel, type LabelledStep, type StepLabelOptions } from "./steps";
 export { plainText } from "./ui/markdown";
 export { Qr } from "./ui/Qr";
 export { cn } from "./lib/utils";
