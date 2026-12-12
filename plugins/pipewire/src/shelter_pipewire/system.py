@@ -13,6 +13,7 @@ CONNECT_TIMEOUT = 20.0  # bluetoothctl connect and disconnect
 PAIR_TIMEOUT = 40.0
 BT_CONNECTED = re.compile(r"^\s*Connected:\s*yes\s*$", re.MULTILINE)
 BT_PAIRED = re.compile(r"^\s*Paired:\s*yes\s*$", re.MULTILINE)
+MAC = re.compile(r"\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b")
 # `pactl subscribe` lines worth a refresh, e.g. "Event 'change' on sink #56".
 CHANGES = (" sink ", " server ", " sink-input ", " card ")
 # `pactl list modules short`: "<index>\tmodule-null-sink\tsink_name=<name> …".
@@ -155,8 +156,13 @@ class PactlSystem:
             raise OperationFailed(_last_line(out) or "the device did not pair")
 
     async def bt_remove(self, address: str) -> None:
-        """Unpair the device: BlueZ forgets it."""
-        await self._run("bluetoothctl", "remove", address)
+        out = await self._run("bluetoothctl", "remove", address)
+        if "Device has been removed" not in out and BT_PAIRED.search(
+            await self._run("bluetoothctl", "info", address)
+        ):
+            # The person knows the device by its name, not its address.
+            reason = MAC.sub("the device", _last_line(out) or "")
+            raise OperationFailed(reason or "the device was not removed")
 
     async def bt_trust(self, address: str) -> None:
         await self._run("bluetoothctl", "trust", address)

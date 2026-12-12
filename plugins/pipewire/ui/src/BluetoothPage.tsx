@@ -83,14 +83,25 @@ function Devices({ entity }: { entity: Entity }) {
           <EmptyState icon={BluetoothIcon} title={t("bt.noPaired")} />
         ) : (
           <FieldGroup>
-            {paired.map((d) => (
-              <PairedRow
-                key={d.address}
-                device={d}
-                add={d.output === null ? addButton(d.address) : null}
-                onForget={() => setForgetting(d)}
-              />
-            ))}
+            {paired.map((d) =>
+              d.output === null ? (
+                <PairedRow
+                  key={d.address}
+                  device={d}
+                  description={t("bt.notAnOutput")}
+                  onForget={() => setForgetting(d)}
+                >
+                  {addButton(d.address)}
+                </PairedRow>
+              ) : (
+                <OutputRow
+                  key={d.address}
+                  device={d}
+                  output={d.output}
+                  onForget={() => setForgetting(d)}
+                />
+              ),
+            )}
           </FieldGroup>
         )}
       </Section>
@@ -103,7 +114,7 @@ function Devices({ entity }: { entity: Entity }) {
           {nearby.map((d) => (
             <Field key={d.address} orientation="horizontal">
               <FieldContent>
-                <FieldTitle>{d.name}</FieldTitle>
+                <FieldTitle>{d.name ?? t("bt.unnamed")}</FieldTitle>
                 <FieldDescription>
                   {[d.paired ? t("bt.paired") : null, t(signal(d))]
                     .filter(Boolean)
@@ -120,7 +131,9 @@ function Devices({ entity }: { entity: Entity }) {
         onOpenChange={(open) => {
           if (!open) setForgetting(null);
         }}
-        title={t("bt.forgetTitle", { name: forgetting?.name ?? "" })}
+        title={t("bt.forgetTitle", {
+          name: forgetting?.name ?? t("bt.unnamed"),
+        })}
         description={t(
           forgetting?.output ? "bt.forgetOutput" : "bt.forgetText",
         )}
@@ -135,52 +148,70 @@ function Devices({ entity }: { entity: Entity }) {
   );
 }
 
-function PairedRow({
+/** A paired device that is an output: connected or not, and a button that changes it. */
+function OutputRow({
   device,
-  add,
+  output,
   onForget,
 }: {
   device: PairedDevice;
-  add: ReactNode;
+  output: string;
   onForget(): void;
 }) {
   const t = useT();
-  const output = useEntity(device.output ?? "");
-  const v = device.output ? stateOf<AudioOutputState>(output) : null;
+  const entity = useEntity(output);
+  const v = stateOf<AudioOutputState>(entity);
   const [busy, setBusy] = useState(false);
   const connect = (connected: boolean) => {
-    if (!output) return;
     setBusy(true);
     void pipewire
-      .call(output.id, "media.audio_output.connect", { connected })
+      .call(output, "media.audio_output.connect", { connected })
       .catch(() => undefined)
       .finally(() => setBusy(false));
   };
   return (
+    <PairedRow
+      device={device}
+      description={
+        v && t(v.connected ? "audio.connected" : "audio.notConnected")
+      }
+      onForget={onForget}
+    >
+      {v && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => connect(!v.connected)}
+        >
+          {busy && <Spinner aria-hidden />}
+          {t(v.connected ? "audio.disconnect" : "bt.connect")}
+        </Button>
+      )}
+    </PairedRow>
+  );
+}
+
+function PairedRow({
+  device,
+  description,
+  onForget,
+  children,
+}: {
+  device: PairedDevice;
+  description: ReactNode;
+  onForget(): void;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  return (
     <Field orientation="horizontal">
       <FieldContent>
-        <FieldTitle>{device.name}</FieldTitle>
-        <FieldDescription>
-          {v ? (
-            t(v.connected ? "audio.connected" : "audio.notConnected")
-          ) : (
-            t("bt.notAnOutput")
-          )}
-        </FieldDescription>
+        <FieldTitle>{device.name ?? t("bt.unnamed")}</FieldTitle>
+        <FieldDescription>{description}</FieldDescription>
       </FieldContent>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        {v && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => connect(!v.connected)}
-          >
-            {busy && <Spinner aria-hidden />}
-            {t(v.connected ? "audio.disconnect" : "bt.connect")}
-          </Button>
-        )}
-        {add}
+        {children}
         <Button variant="ghost" size="sm" onClick={onForget}>
           {t("bt.forget")}
         </Button>

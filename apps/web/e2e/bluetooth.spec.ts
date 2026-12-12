@@ -22,8 +22,9 @@ test("the Bluetooth page: the paired devices, then what the scan found", async (
     bluetooth.getByRole("button", { name: "Connect", exact: true }),
   ).toHaveCount(1);
   await expect(bluetooth.getByRole("button", { name: "Forget" })).toHaveCount(
-    3,
+    4,
   );
+  await expect(bluetooth.getByText("Unknown device")).toBeVisible();
   await expect(bluetooth.getByText("Sony WH-1000XM5")).toBeVisible();
   await checkScreen(page, "bluetooth");
 

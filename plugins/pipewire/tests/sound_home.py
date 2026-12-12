@@ -34,7 +34,7 @@ ANSI_NEW, ANSI_CHG = "[\x1b[0;92mNEW\x1b[0m]", "[\x1b[0;93mCHG\x1b[0m]"
 
 @dataclass
 class Device:
-    name: str
+    name: str | None  # None: BlueZ names it by its address
     connected: bool = False
     reachable: bool = True  # switched on and in range
     volume: int = 50
@@ -47,6 +47,7 @@ class Device:
     trusted: bool = True
     pairable: bool = True  # in pairing mode
     rssi: int = -60
+    removable: bool = True
 
 
 @dataclass
@@ -115,7 +116,9 @@ class Machine:
                     raise OperationFailed("pactl failed: Connection failure: Connection refused")
                 return self._pactl(rest)
             case ("bluetoothctl", "devices"):
-                return "".join(f"Device {a} {d.name}\n" for a, d in self.devices.items())
+                return "".join(
+                    f"Device {a} {d.name or a.replace(':', '-')}\n" for a, d in self.devices.items()
+                )
             case ("bluetoothctl", "--agent", "NoInputNoOutput", "pair", address):
                 return await self._bluetoothctl("pair", address)
             case ("bluetoothctl", command, address):
@@ -144,7 +147,7 @@ class Machine:
         yield f"{ANSI_CHG} Device {HEADSET_BT} RSSI: 0xffffffc4 (-60)\n"
         for n, (address, d) in enumerate(list(self.nearby.items())):
             self.devices[address] = self.nearby.pop(address)  # BlueZ knows it now
-            yield f"{ANSI_NEW} Device {address} {d.name}\n"
+            yield f"{ANSI_NEW} Device {address} {d.name or address.replace(':', '-')}\n"
             yield f"{ANSI_CHG} Device {address} RSSI: 0x{d.rssi & 0xFFFFFFFF:08x} ({d.rssi})\n"
             yield f"{ANSI_CHG} Device {address} ManufacturerData.Value:\n"
             yield "  01 00 00 00 00 00 00 00 00 00 00 00 00 80 00 00  ................\n"
@@ -164,7 +167,9 @@ class Machine:
             d.listed += 1
             if d.listed > d.sink_after:
                 props = {"api.bluez5.address": address}
-                out.append(_sink_json(bt_sink(address), d.name, d.volume, d.muted, props))
+                out.append(
+                    _sink_json(bt_sink(address), d.name or address, d.volume, d.muted, props)
+                )
         return out
 
     def _sink_names(self) -> set[str]:
@@ -260,7 +265,9 @@ class Machine:
             case "info":
                 return "".join(
                     [
-                        f"Device {address} (public)\n\tName: {d.name}\n\tAlias: {d.name}\n",
+                        f"Device {address} (public)\n",
+                        f"\tName: {d.name}\n" if d.name else "",
+                        f"\tAlias: {d.name or address.replace(':', '-')}\n",
                         f"\tIcon: {d.icon}\n" if d.icon else "",
                         f"\tPaired: {_yes(d.paired)}\n\tTrusted: {_yes(d.trusted)}\n",
                         f"\tConnected: {_yes(d.connected)}\n",
@@ -291,6 +298,8 @@ class Machine:
                 self.changed()
                 return f"Attempting to connect to {address}\nConnection successful\n"
             case "remove":
+                if not d.removable:
+                    return f"Failed to remove device {address}: org.bluez.Error.Failed\n"
                 d.paired, d.trusted, d.connected = False, False, False
                 return "Device has been removed\n"
             case "disconnect":

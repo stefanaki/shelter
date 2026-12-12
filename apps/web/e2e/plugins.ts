@@ -340,8 +340,8 @@ export const PLUGIN_SIZED: SizedFixture[] = [
   ...ZIGBEE_SIZED,
 ];
 
-// The Bluetooth page: the speakers and a headset paired as outputs, buds paired but not added,
-// and a new headset the last scan found.
+// The Bluetooth page: the speakers and a headset paired as outputs, buds and a nameless device
+// paired but not added, and a new headset the last scan found.
 export const BLUETOOTH_FIXTURES: Fixture[] = [
   SPEAKERS,
   fixture(
@@ -381,6 +381,8 @@ export const BLUETOOTH_FIXTURES: Fixture[] = [
         output: "pipewire.headset",
       },
       { address: "00:00:00:00:00:03", name: "REDMI Buds 8 Lite", output: null },
+      // A device that gives no name: worded, never its address.
+      { address: "00:00:00:00:00:07", name: null, output: null },
     ],
   }),
 ];

@@ -870,7 +870,10 @@ class Player(Entity[PlayerS]):                     # media.player
   its output's entity id, then the others BlueZ has paired, read at start and after each
   change) apart from what the last scan found (`devices`). `scan` looks, `add` pairs one
   and makes it an output, and `forget` (`confirm`) unpairs one: its output goes with it,
-  unless a cable or a screen still reaches it, which keeps that way in.
+  unless a cable or a screen still reaches it, which keeps that way in. `forget` refuses
+  the only output (`InvalidArguments`) before BlueZ is asked, and saves the settings
+  before it changes the entities. A device that gives no name has `name` None (BlueZ's
+  alias for it is its address), which the UI words "Unknown device".
 - **The values.** `detail` returns a `MediaDetail`: the `item`, its overview, year, genres,
   rating (out of 10), age rating, `people` (`MediaPerson`: name, role, image), `sections`
   and `parents`, the places above the item, outermost first (an episode's library, series

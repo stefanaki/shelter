@@ -75,7 +75,10 @@ export interface BluetoothState {
  */
 export interface BluetoothDevice {
   address: string;
-  name: string;
+  /**
+   * None when the device gives none
+   */
+  name: string | null;
   paired: boolean;
   rssi?: number | null;
 }
@@ -87,7 +90,10 @@ export interface BluetoothDevice {
  */
 export interface PairedDevice {
   address: string;
-  name: string;
+  /**
+   * None when the device gives none
+   */
+  name: string | null;
   /**
    * The output it is, as an entity id; None if none
    */

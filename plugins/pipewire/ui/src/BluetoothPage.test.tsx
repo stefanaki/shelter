@@ -156,3 +156,21 @@ test("a connected output offers Disconnect, and says it is connected", () => {
     args: { connected: false },
   });
 });
+
+test("a device that gives no name is an unknown device, never its address", () => {
+  const NAMELESS = "00:00:00:00:00:07";
+  show({
+    scanning: false,
+    devices: [
+      { address: "00:00:00:00:00:08", name: null, paired: false, rssi: -50 },
+    ],
+    paired: [{ address: NAMELESS, name: null, output: null }],
+  });
+  expect(screen.getAllByText("Unknown device")).toHaveLength(2);
+  expect(document.body.textContent).not.toMatch(/00:00:00/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Forget" }));
+  expect(screen.getByRole("alertdialog").textContent).toContain(
+    "Forget Unknown device?",
+  );
+});

@@ -328,6 +328,7 @@ PAIRED = [
     PairedDevice(address=BUDS_BT, name="REDMI Buds 8 Lite", output=None),
 ]
 FORGET = "pipewire.bluetooth.forget"
+NAMELESS_BT = "00:00:00:00:00:07"
 SPEAKERS_STORED: dict[str, JsonValue] = {
     "id": "speakers",
     "name": "Speakers",
@@ -552,6 +553,55 @@ class TestPaired:
 
         assert not machine.devices[BUDS_BT].paired
         assert found(hub).paired == PAIRED[:2]
+
+    async def test_the_only_output_is_not_forgotten(self, hub: Hub, machine: Machine) -> None:
+        only: dict[str, JsonValue] = {
+            **SETTINGS,
+            "outputs": [{"id": "headset", "name": "Headset", "bluetooth": HEADSET_BT}],
+        }
+        connection = await started(hub, only)
+
+        with pytest.raises(InvalidArguments, match="Headset is the only output"):
+            await forget(hub, HEADSET_BT)
+
+        # Refused before BlueZ was asked: nothing changed.
+        assert ("bluetoothctl", "remove", HEADSET_BT) not in machine.commands
+        assert machine.devices[HEADSET_BT].paired
+        assert hub.registry.state(HEADSET) is not None
+        assert await outputs_stored(hub, connection) == [
+            {
+                "id": "headset",
+                "name": "Headset",
+                "sink": None,
+                "bluetooth": HEADSET_BT,
+                "screen": None,
+            }
+        ]
+
+    async def test_a_device_bluez_does_not_remove_stays_with_its_output(
+        self, hub: Hub, machine: Machine
+    ) -> None:
+        connection = await started(hub)
+        machine.devices[HEADSET_BT].removable = False
+
+        with pytest.raises(OperationFailed, match="could not unpair it") as failed:
+            await forget(hub, HEADSET_BT)
+
+        # The person knows the device by its name.
+        assert HEADSET_BT not in str(failed.value)
+        assert hub.registry.state(HEADSET) is not None
+        assert len(await outputs_stored(hub, connection)) == 2
+        assert found(hub).paired == PAIRED
+
+    async def test_a_device_without_a_name_has_none(self, hub: Hub, machine: Machine) -> None:
+        machine.devices[NAMELESS_BT] = Device(None)
+        await started(hub)
+
+        # Not its address, which BlueZ gives as its alias: the UI words a nameless device.
+        assert found(hub).paired == [
+            *PAIRED,
+            PairedDevice(address=NAMELESS_BT, name=None, output=None),
+        ]
 
     async def test_guests_may_not_forget(self, hub: Hub) -> None:
         await started(hub)

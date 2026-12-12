@@ -20,7 +20,7 @@ const messages = {
     "bt.connect": "Connect",
     "bt.forget": "Forget",
     "bt.forgetOutput":
-      "This machine unpairs it, and its output goes too, unless a cable still reaches it. To use it again, pair it again.",
+      "This machine unpairs it, and its output goes too, unless a cable or a screen still reaches it. To use it again, pair it again.",
     "bt.forgetText": "This machine unpairs it. To use it again, pair it again.",
     "bt.forgetTitle": "Forget {name}?",
     "bt.hint": "Put the headset or speaker in pairing mode, then scan.",
@@ -35,6 +35,7 @@ const messages = {
     "bt.signal.none": "Not in range",
     "bt.signal.strong": "Strong signal",
     "bt.signal.weak": "Weak signal",
+    "bt.unnamed": "Unknown device",
   },
   el: {
     "audio.active": "Παίζει εδώ",
@@ -55,7 +56,7 @@ const messages = {
     "bt.connect": "Σύνδεση",
     "bt.forget": "Διαγραφή",
     "bt.forgetOutput":
-      "Η σύζευξη καταργείται, και η έξοδός της φεύγει μαζί, εκτός αν τη φτάνει ακόμα καλώδιο. Για να τη χρησιμοποιήσετε ξανά, κάντε ξανά σύζευξη.",
+      "Η σύζευξη καταργείται, και η έξοδός της φεύγει μαζί, εκτός αν τη φτάνει ακόμα καλώδιο ή οθόνη. Για να τη χρησιμοποιήσετε ξανά, κάντε ξανά σύζευξη.",
     "bt.forgetText":
       "Η σύζευξη καταργείται. Για να τη χρησιμοποιήσετε ξανά, κάντε ξανά σύζευξη.",
     "bt.forgetTitle": "Διαγραφή της συσκευής {name};",
@@ -72,6 +73,7 @@ const messages = {
     "bt.signal.none": "Εκτός εμβέλειας",
     "bt.signal.strong": "Δυνατό σήμα",
     "bt.signal.weak": "Αδύναμο σήμα",
+    "bt.unnamed": "Άγνωστη συσκευή",
   },
 };
 

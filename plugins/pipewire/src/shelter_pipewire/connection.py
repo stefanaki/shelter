@@ -13,7 +13,13 @@ from shelter_core import (
     PermissionDenied,
 )
 
-from shelter_pipewire.bluetooth import BluetoothDevice, PairedDevice, Pairing, known_audio
+from shelter_pipewire.bluetooth import (
+    BluetoothDevice,
+    PairedDevice,
+    Pairing,
+    by_name,
+    known_audio,
+)
 from shelter_pipewire.commands import Commands, Subprocess
 from shelter_pipewire.entities import Bluetooth, BluetoothState, Output, ScreenOutput
 from shelter_pipewire.screens import Screens
@@ -36,6 +42,9 @@ SINK_POLL_SECONDS = 0.25
 REACH_SECONDS = 30.0  # once the lock is held; set_output's own 120 s bound ends a slow screen
 
 _CONNECTIONS = TypeAdapter(dict[str, str])
+
+# An output's name when neither the person nor the device gives one.
+UNNAMED = "Bluetooth audio"
 
 
 class PipeWire(Connection[PipewireSettings]):
@@ -317,7 +326,7 @@ class PipeWire(Connection[PipewireSettings]):
             known = []
         own = {o.bluetooth for o in outputs}
         others = sorted(
-            (d for d in known if d.paired and d.address not in own), key=lambda d: d.name.lower()
+            (d for d in known if d.paired and d.address not in own), key=lambda d: by_name(d.name)
         )
         paired += [PairedDevice(address=d.address, name=d.name, output=None) for d in others]
         self._found = self._found.model_copy(update={"paired": paired})
@@ -337,9 +346,10 @@ class PipeWire(Connection[PipewireSettings]):
             found = await self._pairing.pair(address)
         except OperationFailed as err:
             raise OperationFailed(f"could not pair: {err}") from None
+        named = name or found or UNNAMED
         out = OutputSettings(
-            id=free_id(name or found, {*self._outputs, BLUETOOTH_ID}),
-            name=name or found,
+            id=free_id(named, {*self._outputs, BLUETOOTH_ID}),
+            name=named,
             bluetooth=address,
         )
         outputs = [o.settings for o in self._outputs.values()] + [out]
@@ -355,31 +365,42 @@ class PipeWire(Connection[PipewireSettings]):
 
     async def forget_bluetooth(self, address: str) -> None:
         address = address.upper()
-        output = next((o for o in self._outputs.values() if o.settings.bluetooth == address), None)
         async with self._lock:  # not in the middle of a switch
+            output = next(
+                (o for o in self._outputs.values() if o.settings.bluetooth == address), None
+            )
+            # Without its Bluetooth, an output is gone unless a cable or a screen still
+            # reaches it; checked before BlueZ forgets the device, so a refusal changes nothing.
+            kept = (
+                None if output is None else output.settings.model_copy(update={"bluetooth": None})
+            )
+            outputs: list[OutputSettings] = []
+            if output is not None and kept is not None:
+                outputs = [
+                    kept if o.settings is output.settings else o.settings
+                    for o in self._outputs.values()
+                    if o.settings is not output.settings or kept.connections
+                ]
+                if not outputs:
+                    raise InvalidArguments(f"{output.name} is the only output")
             try:
                 await self._audio.bt_remove(address)
             except OperationFailed as err:
                 raise OperationFailed(f"could not unpair it: {err}") from None
-            if output is not None:
-                await self._drop_bluetooth(output)
+            if output is not None and kept is not None:
+                await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])
+                self._replace_output(output, kept)
         self._pairing.forget(address)
         await self._show_paired()
         with contextlib.suppress(OperationFailed):
             await self.refresh()
 
-    async def _drop_bluetooth(self, output: Output) -> None:
-        """An output without its Bluetooth: gone, unless a cable or a screen still reaches
-        it."""
-        kept = output.settings.model_copy(update={"bluetooth": None})
+    def _replace_output(self, output: Output, kept: OutputSettings) -> None:
+        """`output`'s entity, gone, and back as `kept` when a cable or a screen reaches it."""
         local_id = output.settings.id
+        order = list(self._outputs)
         self.remove(local_id)
-        outputs = [o.settings for o in self._outputs.values()]
         del self._outputs[local_id]
         if kept.connections:
             self._add_output(kept)
-        # In their places: the settings keep the person's order.
-        outputs = [
-            kept if o.id == local_id else o for o in outputs if o.id != local_id or kept.connections
-        ]
-        await self.save_settings(outputs=[o.model_dump(exclude_none=True) for o in outputs])
+            self._outputs = {k: self._outputs[k] for k in order}

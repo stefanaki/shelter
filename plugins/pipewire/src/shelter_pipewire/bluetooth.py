@@ -14,6 +14,8 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _EVENT = re.compile(r"\[(NEW|CHG|DEL)\] Device ([0-9A-F]{2}(?::[0-9A-F]{2}){5}) (.*)$")
 _FIELD = re.compile(r"^\s*(\w+): (.*)$")
 _RSSI = re.compile(r"\((-?\d+)\)\s*$|^(-?\d+)$")
+# BlueZ's alias for a device that gives no name: its address, with dashes.
+_UNNAMED_ALIAS = re.compile(r"^[0-9A-F]{2}(?:-[0-9A-F]{2}){5}$", re.IGNORECASE)
 _DEVICE = re.compile(r"^Device ([0-9A-F]{2}(?::[0-9A-F]{2}){5})\b", re.MULTILINE)
 AUDIO_ICON = "audio-"  # audio-headset, audio-headphones, audio-card (speakers)
 FIND_SECONDS = 15  # to find a device again that BlueZ forgot since the scan
@@ -25,7 +27,7 @@ class BluetoothDevice(Value):
     """An audio device in range or known to the machine."""
 
     address: str
-    name: str
+    name: str | None = Field(description="None when the device gives none")
     paired: bool
     rssi: int | None = None  # signal strength in dBm; None when not seen in this scan
 
@@ -34,7 +36,7 @@ class PairedDevice(Value):
     """An audio device paired with the machine."""
 
     address: str
-    name: str
+    name: str | None = Field(description="None when the device gives none")
     output: str | None = Field(description="The output it is, as an entity id; None if none")
 
 
@@ -62,7 +64,7 @@ def _apply(seen: _Seen, key: str, value: str) -> _Seen:
     match key:
         case "Name":
             return replace(seen, name=value.strip())
-        case "Alias" if seen.name is None:
+        case "Alias" if seen.name is None and not _UNNAMED_ALIAS.match(value.strip()):
             return replace(seen, name=value.strip())
         case "Icon":
             return replace(seen, icon=value.strip())
@@ -139,8 +141,8 @@ class Pairing:
         self._scanning, self._devices = scanning, devices
         self._publish(scanning, devices)
 
-    async def pair(self, address: str) -> str:
-        """Pair and trust the device; its name."""
+    async def pair(self, address: str) -> str | None:
+        """Pair and trust the device; its name, if it gives one."""
         async with self._lock:
             seen = await self._info(address)
             if seen.name is None:  # BlueZ forgets an unpaired device soon after a scan
@@ -148,7 +150,7 @@ class Pairing:
             if not seen.paired:
                 await self._system.bt_pair(address)
             await self._system.bt_trust(address)
-            return seen.name or address
+            return seen.name
 
     async def _find(self, address: str) -> _Seen:
         events = _events(self._system, FIND_SECONDS)
@@ -203,11 +205,16 @@ def _audio(seen: dict[str, _Seen], found: set[str]) -> list[BluetoothDevice]:
     devices = [
         BluetoothDevice(
             address=a,
-            name=s.name or a,
+            name=s.name,
             paired=s.paired,
             rssi=s.rssi if a in found else None,
         )
         for a, s in seen.items()
         if s.icon and s.icon.startswith(AUDIO_ICON)
     ]
-    return sorted(devices, key=lambda d: (d.rssi is None, -(d.rssi or 0), d.name.lower()))
+    return sorted(devices, key=lambda d: (d.rssi is None, -(d.rssi or 0), by_name(d.name)))
+
+
+def by_name(name: str | None) -> tuple[bool, str]:
+    """A sort key: by name, a device without one last."""
+    return (name is None, (name or "").lower())
