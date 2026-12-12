@@ -7,6 +7,7 @@ import {
   cn,
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
   FOCUS_RING,
   IconButton,
@@ -15,7 +16,6 @@ import {
   usePageRoute,
 } from "@shelter/sdk";
 import { useSdkT } from "@shelter/sdk/i18n";
-import { DropdownMenuItem } from "@shelter/sdk/ui/dropdown-menu";
 import {
   createContext,
   useCallback,
