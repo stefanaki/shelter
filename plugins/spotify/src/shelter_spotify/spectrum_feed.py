@@ -80,6 +80,5 @@ class SpectrumFeed:
     def _may_watch(self, client: ChannelClient, topic: str) -> bool:
         if topic not in self._sinks:
             return False
-        if client.role == "owner":
-            return True
-        return any(info.id == topic and info.guests for info in self._hub.entities())
+        # An owner watches any sink it names, also one whose player is not listed yet.
+        return client.role == "owner" or self._hub.sees("guest", topic)

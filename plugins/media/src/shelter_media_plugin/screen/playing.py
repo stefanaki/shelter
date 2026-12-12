@@ -170,11 +170,11 @@ class Playing:
         return found
 
     def _may_show(self, screen: Screen, source: EntityInfo, caller: Caller) -> None:
-        if caller.role == "guest" and not source.guests:
+        if not source.visible_to(caller.role):
             raise PermissionDenied(f"guests may not see {source.id}")
         # The app watches with its own token, so its role limits what the screen shows.
         client = screen.client
-        if client is not None and client.role == "guest" and not source.guests:
+        if client is not None and not source.visible_to(client.role):
             raise PermissionDenied(
                 f"{screen.name} is paired as a guest: it shows only what guests see"
             )

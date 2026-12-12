@@ -86,7 +86,7 @@ def toolset(
     `own_plugin`, the agent's."""
     visible = tuple(
         sorted(
-            (entity for entity in entities if caller.role == "owner" or entity.guests),
+            (entity for entity in entities if entity.visible_to(caller.role)),
             key=lambda entity: entity.id,
         )
     )

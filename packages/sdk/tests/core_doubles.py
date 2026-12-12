@@ -19,6 +19,7 @@ from shelter_core import (
     ProcessState,
     PublicHandler,
     ReportedStatus,
+    Role,
     RouteHandler,
     Settings,
     State,
@@ -95,6 +96,9 @@ class Home:
         raise NotImplementedError
 
     def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
+        raise NotImplementedError
+
+    def sees(self, role: Role, entity_id: str) -> bool:
         raise NotImplementedError
 
     def get[E: Entity[State]](

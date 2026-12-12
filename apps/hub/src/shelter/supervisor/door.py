@@ -16,6 +16,7 @@ from shelter_core import (
     PairedClient,
     PluginContractError,
     PluginInfo,
+    Role,
     State,
     Watcher,
 )
@@ -143,6 +144,10 @@ class HubDoor:
 
     def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
         return self._registry.entities(None if type is None else _type_id(type))
+
+    def sees(self, role: Role, entity_id: str) -> bool:
+        info = self._registry.info(entity_id)
+        return info is not None and info.visible_to(role)
 
     def get[E: Entity[State]](
         self, type: type[E], entity_id: str, *, timeout: float | None = None

@@ -63,6 +63,10 @@ class EntityInfo:
     types: tuple[str, ...]
     guests: bool
 
+    def visible_to(self, role: Role) -> bool:
+        """An owner sees every entity, a guest those for guests."""
+        return role == "owner" or self.guests
+
 
 @dataclass(frozen=True, slots=True)
 class PluginInfo:
@@ -184,6 +188,13 @@ class Hub(Protocol):
     def entities(self, type: type[Entity[State]] | None = None) -> list[EntityInfo]:
         """Every entity of `type` (a subclass counts), or every entity, also those whose
         connection is down."""
+        ...
+
+    def sees(self, role: Role, entity_id: str) -> bool:
+        """Whether a client of `role` sees the entity: it is listed, and a guest sees it
+        only if it is for guests. False for an entity that is not listed, so a guest cannot
+        tell a hidden one from one that is not there. Only `call` checks its caller: a
+        route, a channel or a proxy call that acts for a client asks this first."""
         ...
 
     def get[E: Entity[State]](

@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import Sequence
 from typing import Protocol
 
-from shelter_core import EntityInfo, NotFound, Plugin, Role
+from shelter_core import NotFound, Plugin, Role
 
 from shelter.registry import Registry
 from shelter.supervisor import ConnectionInfo, Supervisor
@@ -43,7 +43,7 @@ class View:
 
     def sees(self, role: Role, entity_id: str) -> bool:
         info = self._registry.info(entity_id)
-        return info is not None and _sees(role, info)
+        return info is not None and info.visible_to(role)
 
     async def sync(self, role: Role) -> SyncMessage:
         infos = await self._supervisor.list()
@@ -94,7 +94,7 @@ class View:
                 guests=info.guests,
             )
             for info in self._registry.entities()
-            if info.connection == connection and _sees(role, info)
+            if info.connection == connection and info.visible_to(role)
         ]
 
     async def _health(self, info: ConnectionInfo) -> Health:
@@ -122,7 +122,3 @@ def _shown(role: Role, connection: ConnectionOut, entities: list[EntityOut]) -> 
     only while its connection runs."""
     pages = [] if connection.ui is None or connection.status != "running" else connection.ui.pages
     return role == "owner" or bool(entities) or bool(pages)
-
-
-def _sees(role: Role, entity: EntityInfo) -> bool:
-    return role == "owner" or entity.guests

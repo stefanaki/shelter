@@ -63,10 +63,8 @@ class Screens:
         out = output.settings
         assert out.screen is not None
         who = caller or self._caller
-        if who.role == "guest":
-            info = next((e for e in self._hub.entities(Player) if e.id == out.screen), None)
-            if info is None or not info.guests:
-                raise PermissionDenied(f"{out.screen} is not visible to guests")
+        if who.role == "guest" and not self._hub.sees("guest", out.screen):
+            raise PermissionDenied(f"{out.screen} is not visible to guests")
         try:
             await self._hub.get(Player, out.screen).play(output.id, who)
         except PermissionDenied:

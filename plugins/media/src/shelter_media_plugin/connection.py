@@ -165,10 +165,8 @@ class Media(Connection[MediaSettings]):
     ) -> E:
         """A proxy of the running source `entity_id`, if `caller` may see it. `timeout`
         bounds each call of its methods that are no operation (default 10 s)."""
-        if caller.role == "guest":
-            listed = self.hub.entities(type)
-            if not any(info.id == entity_id and info.guests for info in listed):
-                raise NotFound(f"no media source {entity_id!r}")
+        if caller.role == "guest" and not self.hub.sees("guest", entity_id):
+            raise NotFound(f"no media source {entity_id!r}")
         source = self.hub.get(type, entity_id, timeout=timeout)
         # Reading a member finds the entity now: it raises while its connection is down, or
         # if it is not of `type`, before a cached image is served.

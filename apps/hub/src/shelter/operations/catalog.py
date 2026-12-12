@@ -135,10 +135,10 @@ class OperationCatalog:
         connections, it may target now and `caller` may see. The values and bounds it offers
         are theirs."""
         spec = self.spec(op)
-        guest = caller is not None and caller.role == "guest"
-        if guest and not spec.meta.guests:
+        role: Role = "owner" if caller is None else caller.role
+        if role == "guest" and not spec.meta.guests:
             raise PermissionDenied(f"{op} is not allowed for guests")
-        targets = self._targets(spec, guest=guest)
+        targets = self._targets(spec, role)
         states: list[State] | None = None
         if spec.target is not None:
             states = []
@@ -150,8 +150,9 @@ class OperationCatalog:
         schema[TARGETS_KEY] = list[JsonValue](targets)
         return schema
 
-    def _targets(self, spec: OperationSpec, *, guest: bool) -> list[str]:
-        """The running entities of its type, or the running connections of its plugin."""
+    def _targets(self, spec: OperationSpec, role: Role) -> list[str]:
+        """The running entities of its type that `role` sees, or the running connections of
+        its plugin."""
         if spec.target is None:
             plugins = self._connections.plugins()
             return sorted(
@@ -163,14 +164,14 @@ class OperationCatalog:
         return sorted(
             info.id
             for info in self._registry.entities(spec.target.type_id)
-            if self._registry.entity(info.id) is not None and (info.guests or not guest)
+            if self._registry.entity(info.id) is not None and info.visible_to(role)
         )
 
     def form(self, op: str, *, caller: Caller | None = None) -> FormSpec:
         spec = self.spec(op)
         schema = self.schema(op, caller=caller, generator=FormJsonSchema)
         del schema[TARGETS_KEY]
-        guest = caller is not None and caller.role == "guest"
+        role: Role = "owner" if caller is None else caller.role
         properties = schema.get("properties")
         fields = properties if isinstance(properties, dict) else {}
         for param in [*spec.entities, *spec.one_of]:
@@ -185,7 +186,7 @@ class OperationCatalog:
                     sorted(
                         info.id
                         for info in self._registry.entities(type_id)
-                        if info.guests or not guest
+                        if info.visible_to(role)
                     )
                 )
         return compile_form(schema, name=op)
@@ -225,7 +226,7 @@ class OperationCatalog:
         apart."""
         for entity_id in entity_ids:
             info = self._registry.info(entity_id)
-            if info is None or not info.guests:
+            if info is None or not info.visible_to("guest"):
                 raise PermissionDenied(f"{op}: {entity_id} is not visible to guests")
 
     def _check_namespace(self, spec: OperationSpec, target: str) -> None:

@@ -118,6 +118,25 @@ async def test_a_listed_entity_carries_the_owner_s_guest_override(tmp_path: Path
         }
 
 
+async def test_a_connection_asks_what_a_role_sees(tmp_path: Path) -> None:
+    async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
+        door = (await home(hub)).hub
+
+        assert door.sees("owner", "notes.diary")
+        assert door.sees("guest", "notes.shopping")
+        assert not door.sees("guest", "notes.diary")
+        # One that is not there reads as one a guest may not see.
+        assert not door.sees("guest", "notes.nothing")
+        assert not door.sees("owner", "notes.nothing")
+
+        await hub.supervisor.set_guests("notes.diary", True)
+        assert door.sees("guest", "notes.diary")
+
+        # A disabled connection's entities are not listed.
+        await hub.supervisor.set_enabled("notes", False)
+        assert not door.sees("owner", "notes.shopping")
+
+
 async def test_a_connection_follows_other_connections_entities(tmp_path: Path) -> None:
     async with supervising(tmp_path, [NOTES, WATCHER]) as hub:
         watcher = await home(hub)
