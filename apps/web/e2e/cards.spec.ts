@@ -43,6 +43,8 @@ async function openCards(page: Page, options: HubOptions = {}) {
 }
 
 test("each card at its least, default and largest size", async ({ page }) => {
+  // One screenshot per card: under load, or writing baselines, 30 s is too few for them all.
+  test.setTimeout(30_000 + CARDS.length * 1_000);
   await openCards(page);
   await checkScreen(page, "cards");
   for (const { fixture } of CARDS) {
