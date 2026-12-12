@@ -394,14 +394,16 @@ test("the camera: a still when small, live from the default size, live in its de
       .scrollIntoViewIfNeeded(); // it plays only while on screen
     await expect(
       page.locator(
-        `[data-card="webcam.camera_${size}"] [data-video="live"][data-method="mjpeg"] img`,
+        `[data-card="webcam.camera_${size}"] [data-video="live"][data-method="mjpeg"] img:not([data-poster])`,
       ),
     ).toBeVisible();
   }
   await page.getByRole("button", { name: "Open Camera (min)" }).click();
   const dialog = page.getByRole("dialog", { name: "Camera (min)" });
   await expect(
-    dialog.locator('[data-video="live"][data-method="mjpeg"] img'),
+    dialog.locator(
+      '[data-video="live"][data-method="mjpeg"] img:not([data-poster])',
+    ),
   ).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Take a photo" }),
@@ -456,15 +458,19 @@ test("a detail opened by a click shows no tooltip; the keyboard's focus does", a
 }) => {
   await openCards(page);
   await page.getByRole("button", { name: "Open Desk lamp (min)" }).click();
-  await expect(
-    page.getByRole("dialog", { name: "Desk lamp (min)" }),
-  ).toBeVisible();
+  const detail = page.getByRole("dialog", { name: "Desk lamp (min)" });
+  await expect(detail).toBeVisible();
   await expect(page.getByRole("tooltip")).toHaveCount(0);
 
-  // On a phone the first Tab brings the focus into the drawer; the second moves it on.
+  // The keyboard comes back onto the detail's first key. A phone's drawer does not take the
+  // focus when it opens, so two Tabs from the card used to land on whatever came next on
+  // the page; that the page's next card had a tooltip was luck.
+  const dimmer = detail.getByRole("button", { name: "Dimmer" });
+  await dimmer.focus();
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("tooltip").first()).toHaveText(/./);
+  await expect(dimmer).toBeFocused();
+  await expect(page.getByRole("tooltip").first()).toHaveText("Dimmer");
 });
 
 test("a card's control calls the hub, and the card draws the state that comes back", async ({
