@@ -198,6 +198,10 @@ async def test_no_path_value_climbs(site: Site) -> None:
         "/c/board/echo/a%2F..%2Fb/x",
         "/c/board/echo/name/a/%2E%2E/b",
         "/c/board/echo/name/a%2F..",
+        "/c/board/echo/%2Fetc%2Fpasswd/x",
+        "/c/board/echo/name/%2Fetc%2Fpasswd",
+        "/c/board/echo/a%5Cb/x",
+        "/c/board/echo/a%00b/x",
     ):
         assert (await site.http.get(path, headers=owner)).status_code == 404, path
     plain = await site.http.get("/c/board/echo/a..b/...", headers=owner)

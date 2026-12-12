@@ -93,7 +93,10 @@ class RoutePath:
 
 
 def _climbs(segment: str) -> bool:
-    """A decoded segment may hold `/`, from `%2F`."""
+    """A decoded segment may hold `/`, from `%2F`, but not climb, start with `/`, or carry
+    backslashes or NUL bytes."""
+    if "\x00" in segment or "\\" in segment or segment.startswith("/"):
+        return True
     return any(part in (".", "..") for part in segment.split("/"))
 
 
