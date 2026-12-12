@@ -17,7 +17,6 @@ import {
   DetailRouteContext,
   EmptyState,
   ErrorState,
-  FOCUS_RING,
   type IconType,
   Label,
   ResponsiveDialog,
@@ -28,7 +27,7 @@ import {
   SelectValue,
   Skeleton,
   Stack,
-  cn,
+  Stat,
   useLocale,
   useMediaQuery,
   useNow,
@@ -63,7 +62,7 @@ import { type MessageKey, useT } from "./i18n";
 import { PAIRING_PAGE, useConnectionDevices } from "./pairing";
 import { RestartCard, useZigbee2mqtt } from "./RestartCard";
 import { Pills, SearchField } from "./parts";
-import { Notice, TONE_TEXT, type Tone } from "./surfaces";
+import { Notice, type Tone } from "./surfaces";
 import { firmwareMarks } from "./device";
 import { DeviceCardItem, DeviceName, identityMarks } from "./DeviceIdentity";
 import { AvailabilityValue } from "./FleetParts";
@@ -414,35 +413,19 @@ function FleetSummary({
 
 function SummaryTile({ tile, onPress }: { tile: Tile; onPress(): void }) {
   const t = useT();
-  const { icon: Glyph, label, count, pressed } = tile;
-  const tone = count > 0 ? tile.tone : "muted";
+  const { icon, label, count, pressed } = tile;
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
+    <Stat
+      card
+      icon={icon}
+      label={t(label)}
+      value={count}
+      // Only a count of something wrong takes its tone.
+      tone={count > 0 && tile.tone !== "muted" ? tile.tone : "default"}
+      pressed={pressed}
+      onPress={onPress}
       aria-label={t("devices.tile", { label: t(label), count })}
-      onClick={onPress}
-      className={cn(
-        "flex h-full w-full min-w-0 flex-col gap-1 rounded-xl border bg-card px-3 py-2.5 text-left transition-colors hover:bg-accent/50 motion-reduce:transition-none",
-        pressed && "border-ring bg-accent hover:bg-accent",
-        FOCUS_RING,
-      )}
-    >
-      <span className="flex min-w-0 items-center justify-between gap-2">
-        <span
-          className={cn(
-            "font-mono text-xl leading-none font-semibold tabular-nums",
-            count > 0 && tone !== "muted" && TONE_TEXT[tone],
-          )}
-        >
-          {count}
-        </span>
-        <Glyph aria-hidden className={cn("size-4 shrink-0", TONE_TEXT[tone])} />
-      </span>
-      <span className="text-xs leading-tight text-muted-foreground">
-        {t(label)}
-      </span>
-    </button>
+    />
   );
 }
 

@@ -1,5 +1,11 @@
+import {
+  CaretDownIcon,
+  CaretUpDownIcon,
+  CaretUpIcon,
+} from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { formatNumber, text, useLocale } from "../../i18n";
-import { cn } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 import type { QueryState } from "../../query";
 import type { TableColumn, TableData } from "../../wire.gen";
 import { ScrollArea, ScrollBar } from "../ui/scroll-area";
@@ -59,9 +65,9 @@ function Rows({ data }: { data: TableData }) {
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           {data.columns.map((c) => (
-            <TableHead key={c.key} className={cn("whitespace-nowrap", end(c))}>
+            <DataHead key={c.key} align={c.align === "end" ? "end" : "start"}>
               {text(c.label, locale)}
-            </TableHead>
+            </DataHead>
           ))}
         </TableRow>
       </TableHeader>
@@ -87,5 +93,65 @@ function Rows({ data }: { data: TableData }) {
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+type Sort = "ascending" | "descending" | "none";
+
+const SORT_GLYPH = {
+  ascending: CaretUpIcon,
+  descending: CaretDownIcon,
+  none: CaretUpDownIcon,
+} as const;
+
+/** A column's heading, in the one look of every table: small, muted, in sentence case. With
+ * `onSort` it is a button that sorts by the column, and `sort` says how it is sorted now. */
+export function DataHead({
+  children,
+  align = "start",
+  sort,
+  onSort,
+  className,
+}: {
+  children?: ReactNode;
+  align?: "start" | "end";
+  sort?: Sort;
+  onSort?(): void;
+  /** Places and sizes the cell (its width, a stuck header's ground). */
+  className?: string;
+}) {
+  const Glyph = SORT_GLYPH[sort ?? "none"];
+  return (
+    <TableHead
+      aria-sort={sort === undefined || sort === "none" ? undefined : sort}
+      className={cn(
+        "h-10 text-xs font-medium whitespace-nowrap text-muted-foreground",
+        align === "end" && "text-right",
+        className,
+      )}
+    >
+      {onSort ? (
+        <button
+          type="button"
+          onClick={onSort}
+          className={cn(
+            "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 hover:text-foreground",
+            sort !== undefined && sort !== "none" && "text-foreground",
+            FOCUS_RING,
+          )}
+        >
+          {children}
+          <Glyph
+            aria-hidden
+            className={cn(
+              "size-3.5",
+              (sort === undefined || sort === "none") && "opacity-50",
+            )}
+          />
+        </button>
+      ) : (
+        children
+      )}
+    </TableHead>
   );
 }

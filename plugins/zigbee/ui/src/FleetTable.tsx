@@ -1,14 +1,8 @@
 import {
-  CaretDownIcon,
-  CaretUpDownIcon,
-  CaretUpIcon,
-} from "@phosphor-icons/react";
-import {
-  FOCUS_RING,
+  DataHead,
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
   cn,
@@ -108,45 +102,25 @@ function SortHead({
 }) {
   const t = useT();
   const sorted = view.sort === column;
-  const Glyph = !sorted
-    ? CaretUpDownIcon
-    : view.descending
-      ? CaretDownIcon
-      : CaretUpIcon;
   return (
-    <TableHead
-      aria-sort={
-        sorted ? (view.descending ? "descending" : "ascending") : undefined
+    <DataHead
+      sort={!sorted ? "none" : view.descending ? "descending" : "ascending"}
+      onSort={() =>
+        onView({
+          ...view,
+          sort: column,
+          descending: sorted ? !view.descending : false,
+        })
       }
       // Its cells carry the ground and the rule, rounded at the box's corners, so the stuck
       // header hides the rows under it.
       className={cn(
-        "h-11 border-b bg-card px-3 first:rounded-tl-xl first:pl-4 last:rounded-tr-xl last:pr-4",
+        "border-b bg-card px-3 first:rounded-tl-xl first:pl-4 last:rounded-tr-xl last:pr-4",
         className,
       )}
     >
-      <button
-        type="button"
-        onClick={() =>
-          onView({
-            ...view,
-            sort: column,
-            descending: sorted ? !view.descending : false,
-          })
-        }
-        className={cn(
-          "-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium tracking-wide text-muted-foreground uppercase hover:text-foreground",
-          sorted && "text-foreground",
-          FOCUS_RING,
-        )}
-      >
-        {t(COLUMN_NAME[column])}
-        <Glyph
-          aria-hidden
-          className={cn("size-3.5", !sorted && "opacity-50")}
-        />
-      </button>
-    </TableHead>
+      {t(COLUMN_NAME[column])}
+    </DataHead>
   );
 }
 

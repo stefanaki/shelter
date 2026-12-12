@@ -1,12 +1,12 @@
 import { WaveformIcon } from "@phosphor-icons/react";
 import {
   cn,
+  DataHead,
   FOCUS_RING,
   Skeleton,
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@shelter/sdk";
@@ -50,15 +50,17 @@ export function TrackList({
       <Table aria-busy={loading}>
         <TableHeader>
           <TableRow>
-            <TableHead className={cn(FIT, "text-right")}>#</TableHead>
-            <TableHead className={TITLE}>{t("media.title")}</TableHead>
-            <TableHead className={cn(FIT, "text-right")}>
+            <DataHead align="end" className={FIT}>
+              #
+            </DataHead>
+            <DataHead className={TITLE}>{t("media.title")}</DataHead>
+            <DataHead align="end" className={FIT}>
               {t("media.length")}
-            </TableHead>
+            </DataHead>
             {actions ? (
-              <TableHead className={FIT}>
+              <DataHead className={FIT}>
                 <span className="sr-only">{t("media.actions")}</span>
-              </TableHead>
+              </DataHead>
             ) : null}
           </TableRow>
         </TableHeader>
