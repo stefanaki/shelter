@@ -792,9 +792,12 @@ render with the SDK's `Markdown`.
 - The chat fills the main column: the frame draws it with `scroll` off, the conversation
   scrolls in its own ScrollArea and the input stays below it. Its header holds
   `ChatActions` on the phone: New, and the conversations in a Sheet.
-- `show` events draw entity cards in the answer, with the card frame at the type's default
-  size (`cardBox`, narrowed to the message on a phone). The agent shows what it read with
-  `state` too (architecture §7.1), so "the week's weather" comes with the weather card.
+- `show` events draw entity cards in the answer through the shell's card frame, at the
+  type's default width (`cardBox`, narrowed to the message on a phone) and no taller than
+  what it shows (the frame's `onMeasure`), at most its cells' height, past which its body
+  scrolls. An answer is not a grid, so unlike the dashboard's (U26) its card need not hold
+  its cells' height. The agent shows what it read with `state` too (architecture §7.1), so
+  "the week's weather" comes with the weather card.
 - A step's line is `stepLabel` of its `{target, op, args}`; an agent's own tool has no
   target. A confirmation shows the call as `op target args`.
 - **Conversation list:** a Sheet (phone) or the chat's own left panel (desktop): past

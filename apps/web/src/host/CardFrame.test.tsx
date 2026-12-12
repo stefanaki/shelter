@@ -4,8 +4,8 @@ import {
   type EntityUi,
   type PluginUi,
 } from "@shelter/sdk";
-import { render, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 import { useHub } from "../core/hub";
 import { connection, state, synced, thing } from "../core/testing";
 import { CardFrame } from "./CardFrame";
@@ -98,4 +98,31 @@ test("a light that is off, or offline, or an entry without tone, or no entry dra
     expect(card.querySelector(".bg-tone-wash")).toBeNull();
     expect(card.querySelector("svg.text-muted-foreground")).not.toBeNull();
   }
+});
+
+test("a measured card tells its height at its content's, once its entry is in", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    function (this: HTMLElement) {
+      // The frame 200px tall, its body 150px and the body's content 60px.
+      const height = this.dataset.card
+        ? 200
+        : this.dataset.scroll === "card"
+          ? 150
+          : 60;
+      return { height } as DOMRect;
+    },
+  );
+  lampUi({ ...LIGHT, card: () => <span>Lamp body</span> });
+  const onMeasure = vi.fn<(px: number | null) => void>();
+  render(
+    <CardFrame
+      entity={useHub.getState().entities["lamp.on"]!}
+      size={{ w: 3, h: 2 }}
+      onMeasure={onMeasure}
+    />,
+  );
+  await screen.findByText("Lamp body");
+  // Its header and borders (200 - 150) and its content (60).
+  await waitFor(() => expect(onMeasure).toHaveBeenLastCalledWith(110));
+  vi.restoreAllMocks();
 });

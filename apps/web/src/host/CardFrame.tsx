@@ -1,4 +1,9 @@
-import type { CSSProperties } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type RefObject,
+} from "react";
 import {
   IconButton,
   ScrollRegion,
@@ -65,18 +70,57 @@ function statusOf(entity: Entity, healthy: boolean): CardStatus {
   return status === "live" && healthy ? "running" : "degraded";
 }
 
+/** Reports the card's height at its content's (header and body), in px, while its entry is
+ * in; null while it loads. */
+function useContentHeight(
+  card: RefObject<HTMLElement | null>,
+  body: RefObject<HTMLElement | null>,
+  content: RefObject<HTMLElement | null>,
+  measuring: boolean,
+  onMeasure: ((px: number | null) => void) | undefined,
+): void {
+  const report = useRef(onMeasure);
+  report.current = onMeasure;
+  const wanted = onMeasure !== undefined;
+  useLayoutEffect(() => {
+    if (!wanted) return;
+    const [c, b, inner] = [card.current, body.current, content.current];
+    if (!measuring || !c || !b || !inner) {
+      report.current?.(null);
+      return;
+    }
+    // What is around the body (header, borders), and the body's content at its own height.
+    const measure = () =>
+      report.current?.(
+        c.getBoundingClientRect().height -
+          b.getBoundingClientRect().height +
+          inner.getBoundingClientRect().height,
+      );
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(inner);
+    observer.observe(c);
+    return () => observer.disconnect();
+  }, [card, body, content, measuring, wanted]);
+}
+
 export function CardFrame({
   entity,
   size,
   editing = false,
   dragAnywhere = false,
   onRemove,
+  onMeasure,
 }: {
   entity: Entity;
   size: CardSize;
   editing?: boolean;
   dragAnywhere?: boolean;
   onRemove?(): void;
+  /** Gets the card's height at its content's, as that changes, for a frame sized to its
+   * content (a card in the chat); null while its entry loads. Without it the card fills
+   * its box, as the dashboard's cells want. */
+  onMeasure?(px: number | null): void;
 }) {
   const t = useHub((s) => s.t);
   const healthy = useHub(
@@ -90,6 +134,16 @@ export function CardFrame({
   const Icon = entityIcon(entity, found);
   const status = statusOf(entity, healthy);
   const offline = status === "offline";
+  const cardRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useContentHeight(
+    cardRef,
+    bodyRef,
+    contentRef,
+    found.status !== "loading",
+    onMeasure,
+  );
   let tone: Tone | null = null;
   if (!offline && entry?.tone) {
     try {
@@ -100,6 +154,7 @@ export function CardFrame({
   }
   return (
     <Card
+      ref={cardRef}
       className={cn(
         "relative isolate flex h-full min-w-0 flex-col gap-0 overflow-hidden py-0",
         tone && "border-tone/30",
@@ -159,9 +214,9 @@ export function CardFrame({
           />
         )}
       </div>
-      {/* Taller content scrolls inside the frame; past its end the page scrolls. The body is
-          at least the cell's height, so a picture can fill it (VideoView's `fill`). */}
+      {/* Taller content scrolls inside the frame; past its end the page scrolls. */}
       <ScrollRegion
+        ref={bodyRef}
         className={cn(
           "flex-1 [&>[data-radix-scroll-area-viewport]>div]:h-full",
           (offline || editing) && "pointer-events-none",
@@ -171,7 +226,15 @@ export function CardFrame({
         inert={offline || editing || undefined}
         data-scroll="card"
       >
-        <div className="flex min-h-full flex-col px-3 pb-3">
+        {/* In a cell the content is at least the body's height, so a picture can fill it
+            (VideoView's `fill`); measured, it keeps its own height. */}
+        <div
+          ref={contentRef}
+          className={cn(
+            "flex flex-col px-3 pb-3",
+            onMeasure === undefined && "min-h-full",
+          )}
+        >
           <EntityCard entityId={entity.id} size={size} />
         </div>
       </ScrollRegion>

@@ -1,6 +1,6 @@
 import { Markdown, plainText, stepLabel } from "@shelter/sdk";
 import { CopyIcon, SpeakerHighIcon } from "@phosphor-icons/react";
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { ChatStep, ChatTurn, Confirm } from "../core/turns";
 import { useAgent, useHub } from "../core/hub";
 import type { Translate } from "../core/i18n";
@@ -142,15 +142,27 @@ function Step({ step }: { step: ChatStep }) {
 }
 
 /** An entity `show` put in the answer: its card in the shell's frame, at the type's default
- * size, narrowed to the message on a phone. */
+ * width (narrowed to the message on a phone) and no taller than what it shows, at most its
+ * cells' height, past which its body scrolls. An answer is not a grid: a short card leaves
+ * no hole there, so it need not hold its cells' height as the dashboard's cards do (U26). */
 function ShownCard({ id }: { id: string }) {
   const entity = useHub((s) => s.entities[id]);
   const found = useEntityEntry(entity);
+  const [content, setContent] = useState<number | null>(null);
   if (!entity) return null;
   const size = defaultSize(found.status === "ready" ? found.entry : null);
+  const box = cardBox(size);
   return (
-    <div className="max-w-full" style={cardBox(size)}>
-      <CardFrame entity={entity} size={size} />
+    <div
+      className="max-w-full"
+      data-shown-card={id}
+      style={{
+        width: box.width,
+        maxHeight: box.height,
+        height: content ?? box.height,
+      }}
+    >
+      <CardFrame entity={entity} size={size} onMeasure={setContent} />
     </div>
   );
 }

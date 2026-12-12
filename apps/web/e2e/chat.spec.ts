@@ -132,6 +132,15 @@ test("a long run with a wide table and a code block stays in its column", async 
     await expect(
       page.getByRole("complementary", { name: "Conversations" }),
     ).toBeVisible();
+  // The shown card is no taller than what it shows, not its two cells (11rem): no hollow under it,
+  // and nothing of it cut: past its cells' height its body would scroll.
+  const shown = page.locator('[data-shown-card="fixture.desk"] [data-card]');
+  await expect
+    .poll(() => shown.evaluate((el) => el.getBoundingClientRect().height))
+    .toBeLessThan(11 * 16);
+  expect(
+    await shown.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+  ).toBe(true);
   await checkScreen(page, "chat-long");
 
   await page.getByRole("button", { name: "state · k8s.alerts" }).click();
