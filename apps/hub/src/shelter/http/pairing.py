@@ -60,6 +60,7 @@ def pairing_router(pairing: Pairing, clients: PairedClients, auth: Auth) -> APIR
 
     @router.post("/pair/check", response_model_exclude_none=True)
     async def pair_check(request: Request, response: Response, body: PairCheck) -> PairCheckOut:
+        auth.check_origin(request)
         checked = pairing.check(body.request_id, body.secret)
         if checked.status != "approved" or checked.role is None:
             return PairCheckOut(status=checked.status)

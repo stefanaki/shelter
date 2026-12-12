@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import uvicorn
 from fastapi import FastAPI
+from shelter.app import server_config
 from shelter.auth import Pairing
 from shelter.http import install_http
 from shelter_core import Role
@@ -47,7 +48,7 @@ async def http_client(app: FastAPI, base_url: str = HUB) -> AsyncGenerator[httpx
 @asynccontextmanager
 async def served(app: FastAPI) -> AsyncGenerator[str]:
     """`app` on a free port of loopback until the block exits; yields its base URL."""
-    server = uvicorn.Server(uvicorn.Config(app, log_config=None))
+    server = uvicorn.Server(server_config(app, host="127.0.0.1", port=0, log_config=None))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         serving = asyncio.create_task(server.serve(sockets=[sock]))

@@ -67,9 +67,12 @@ class Sessions:
             for remove in removers:
                 remove()
 
-    async def serve(self, socket: Socket, client: Client) -> None:
-        """Run an accepted socket's session until either side closes it."""
-        session = Session(socket, client, self._supervisor.operations, self._supervisor.channels)
+    async def serve(self, socket: Socket, client: Client, address: str | None = None) -> None:
+        """Run an accepted socket's session until either side closes it. `address` is the
+        client's, if known."""
+        session = Session(
+            socket, client, self._supervisor.operations, self._supervisor.channels, address
+        )
         hello = HelloMessage(client=client_out(client), version=self._version, locale=self._locale)
         # A revoke while the client authenticated found no session to close.
         if not self._clients.is_paired(client.id):

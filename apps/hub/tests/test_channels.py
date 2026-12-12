@@ -58,6 +58,20 @@ async def opened(ws: ClientConnection, recorder: Recorder) -> ChannelClient:
     return client
 
 
+async def test_a_client_behind_a_proxy_on_this_machine_has_the_address_it_forwards_for(
+    running: Running,
+) -> None:
+    recorder = recording(running)
+    # The client's own claim comes first; the proxy appends the peer it saw.
+    forwarded = {"X-Forwarded-For": "10.9.9.9, 192.168.1.40"}
+    ws = await running.connect(await running.token(), forwarded=forwarded)
+    async with ws:
+        await receive_until(ws, "sync")
+        client = await opened(ws, recorder)
+
+    assert client.address == "192.168.1.40"
+
+
 async def test_a_channel_opens_with_its_first_message_and_closes_with_the_socket(
     running: Running,
 ) -> None:

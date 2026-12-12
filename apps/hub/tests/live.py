@@ -12,6 +12,7 @@ import httpx
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from shelter.app import server_config
 from shelter.auth import Pairing
 from shelter.channels import add_hub_channels
 from shelter.http import Auth, ws_router
@@ -108,8 +109,16 @@ class Running:
         _, token = await self.hub.clients.create(f"{role} phone", role)
         return token
 
-    async def connect(self, token: str | None, *, origin: str | None = None) -> ClientConnection:
+    async def connect(
+        self,
+        token: str | None,
+        *,
+        origin: str | None = None,
+        forwarded: Mapping[str, str] | None = None,
+    ) -> ClientConnection:
+        """`forwarded` are the headers a proxy on this machine would add."""
         headers = {"Authorization": f"Bearer {token}"} if token else {}
+        headers |= forwarded or {}
         return await connect(
             self.url,
             additional_headers=headers,
@@ -135,7 +144,7 @@ async def serve(
         auth = Auth(hub.clients, public_url=None)
         app = FastAPI()
         app.include_router(ws_router(sessions, hub.clients, auth))
-        server = uvicorn.Server(uvicorn.Config(app, log_config=None))
+        server = uvicorn.Server(server_config(app, host="127.0.0.1", port=0, log_config=None))
         async with sessions.running():
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))

@@ -18,7 +18,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from shelter_core import Plugin, ShelterError
 
 from shelter import discovery, tailscale
-from shelter.app import create_app
+from shelter.app import create_app, server_config
 from shelter.backup import run_backup
 from shelter.config import Config, Paths, load_config
 from shelter.http import DEFAULT_TV_DIR, DEFAULT_WEB_DIR
@@ -126,7 +126,7 @@ def _serve(
         server.should_exit = True
 
     server = uvicorn.Server(
-        uvicorn.Config(
+        server_config(
             create_app(hub, on_failure=stop),
             host=config.hub.host if host is None else host,
             port=config.hub.port if port is None else port,

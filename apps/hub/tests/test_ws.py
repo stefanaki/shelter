@@ -359,6 +359,24 @@ async def test_a_cross_origin_socket_is_refused(running: Running) -> None:
     assert await closed_with(ws) == 4403
 
 
+async def test_a_socket_through_a_proxy_on_this_machine_is_the_hub_s_own_origin(
+    running: Running,
+) -> None:
+    forwarded = {
+        "X-Forwarded-Host": "hub.example",
+        "X-Forwarded-Proto": "https",
+        "X-Forwarded-For": "203.0.113.7",
+    }
+    token = await running.token()
+
+    ws = await running.connect(token, origin="https://hub.example", forwarded=forwarded)
+    async with ws:
+        assert (await receive(ws))["type"] == "hello"
+
+    unforwarded = await running.connect(token, origin="https://hub.example")
+    assert await closed_with(unforwarded) == 4403
+
+
 async def test_a_client_that_takes_no_message_is_closed(
     running: Running, monkeypatch: pytest.MonkeyPatch
 ) -> None:

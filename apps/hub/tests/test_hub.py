@@ -8,6 +8,7 @@ import httpx
 import pytest
 import uvicorn
 from assembled import app_of, hub_paths, make_hub
+from shelter.app import server_config
 from shelter.hub import Hub
 from shelter_core import Connection, Entity, Plugin, Settings, State
 from supervision import until
@@ -130,7 +131,9 @@ async def test_a_failed_background_task_stops_the_server(
         failures.append("failed")
         server.should_exit = True
 
-    server = uvicorn.Server(uvicorn.Config(app_of(hub, on_failure=failed), log_config=None))
+    server = uvicorn.Server(
+        server_config(app_of(hub, on_failure=failed), host="127.0.0.1", port=0, log_config=None)
+    )
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         async with asyncio.TaskGroup() as tasks:

@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 import pytest
-from hub_http import HUB, http_client, hub_app
+from hub_http import HUB, http_client, hub_app, served
 from shelter.auth import PairedClients, Pairing
 from shelter_core import (
     Connection,
@@ -169,18 +169,57 @@ async def test_pending_requests_are_capped(hub: Hub) -> None:
 
 
 async def test_a_cross_origin_pairing_is_refused(hub: Hub) -> None:
-    evil = {"Origin": "https://evil.example"}
-
-    response = await hub.http.post("/api/pair", json={"name": "x"}, headers=evil)
-
-    assert response.status_code == 403
+    for origin in ("https://evil.example", "null", "http://hub.example.ts.net"):
+        response = await hub.http.post("/api/pair", json={"name": "x"}, headers={"Origin": origin})
+        assert response.status_code == 403, origin
     assert hub.pairing.pending() == []
+
+    started = await start(hub)
+    checked = await hub.http.post(
+        "/api/pair/check",
+        json={"request_id": started["request_id"], "secret": started["secret"]},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert checked.status_code == 403
 
 
 async def test_the_hub_s_own_origins_may_pair(hub: Hub) -> None:
     for origin in (HUB, PUBLIC_URL):
         response = await hub.http.post("/api/pair", json={}, headers={"Origin": origin})
         assert response.status_code == 200
+
+
+# What a proxy in front of the hub adds, for a browser at https://hub.example.
+PROXIED = {
+    "Origin": "https://hub.example",
+    "X-Forwarded-Host": "hub.example",
+    "X-Forwarded-Proto": "https",
+    "X-Forwarded-For": "203.0.113.7",
+}
+
+
+async def test_a_proxy_on_this_machine_is_believed_about_the_host_it_serves(
+    tmp_path: Path,
+) -> None:
+    async with (
+        supervising(tmp_path, []) as hub,
+        served(hub_app(hub)) as url,
+        httpx.AsyncClient(base_url=url) as http,
+    ):
+        proxied = await http.post("/api/pair", json={}, headers=PROXIED)
+        assert proxied.status_code == 200
+
+        direct = await http.post("/api/pair", json={}, headers={"Origin": PROXIED["Origin"]})
+        assert direct.status_code == 403
+
+
+async def test_a_forwarded_host_from_another_machine_is_not_believed(tmp_path: Path) -> None:
+    async with supervising(tmp_path, []) as hub:
+        transport = httpx.ASGITransport(hub_app(hub), client=("203.0.113.7", 40000))
+        async with httpx.AsyncClient(transport=transport, base_url=HUB) as http:
+            response = await http.post("/api/pair", json={}, headers=PROXIED)
+
+    assert response.status_code == 403
 
 
 async def test_a_revoked_client_is_refused(hub: Hub) -> None:
