@@ -25,6 +25,9 @@ UI contract for the web shell (`apps/web/`), `@shelter/sdk` (`packages/ui/`), an
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
 | U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| {signal, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1; or a signal, `alarm` or `warning` (a leak, a tampered sensor), which the theme draws in its own `destructive` or `warning` token so that it reads on each scheme and never as something that is on. `hexTone`, `kelvinTone` and `signalTone` make one. The card frame sets it as data (`data-tone`, empty for a colour and the signal's name for a signal; for a colour `--tone` and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`; `--tone-level`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]`, `[data-tone="alarm"]` and `[data-tone="warning"]` (§4). An offline entity has no tone. |
 | U20 | **Primitives draw the contract; plugins draw their own concepts.** An SDK primitive draws what the media contract means for every source: art, titles, shelves, grids, tracks, players, places. A concept of one plugin (Jellyfin's watched marks, Spotify's saved state and its devices) is that plugin's component, which it puts into a primitive's slot (`MediaArt`'s `overlay`, `MediaHero`'s children). The SDK draws no plugin's concept, so no other plugin has to turn it off. |
+| U25 | **Three page widths.** `Page width="prose"` (42rem: forms, editors), `"content"` (80rem: lists, tables, ops pages), `"full"` (media, dashboard, maps). Every page names its width. Media shelves bleed to the main column's edge with a fade. |
+| U26 | **Cards fill their cells.** Each card declares its sizes and a default, and a card is its cell's height whatever it shows, so a card that turns on or off leaves no hole in the grid. A body taller than its card scrolls inside the frame, on a phone and a desktop alike: one rule for every card. Weather and now-playing are heroes (the forecast, or the artwork as background). |
+| U29 | **Solid buttons are few.** A primary (solid) button is only for a dialog's or a page's main action; in a card, outline. |
 
 ## 4. Tokens
 
@@ -85,6 +88,8 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   percentages, `tabular-nums`). Sizes: `text-xs` meta, `text-sm` body and controls,
   `text-base` card values, `text-lg`/`text-xl` titles, `text-3xl`+ only for a card's hero
   value.
+- **Buttons (U29).** A Button is `default` (solid) only for a dialog's or a page's main
+  action; in a card it is `outline`.
 - **Spacing.** Page padding `p-4` (phone) and `p-6` (wider). Gaps between cards and sections
   `gap-4`; inside a card `gap-2`/`gap-3`; between a label and its control `gap-1.5`. Nothing
   else without a reason written in `docs/ui.md`.
@@ -106,8 +111,14 @@ These stop the drift and the stray scrollbars.
   taller than that scrolls vertically inside the frame (the header stays), never sideways.
   The body is a column at least the cell's height, so content can fill it (`VideoView`'s
   `fill`). The full controls still belong in the detail view.
-- **Widths come from the frame.** Pages use the shell's `Page` container (max width,
-  padding). Dialogs and Sheets use shadcn's sizes.
+- **Widths come from `Page` (U25).** Each view of the main column is a `Page` of one of
+  three widths: `prose` (42rem: a form, an editor, a confirmation, a page that is not
+  there), `content` (80rem: lists, tables, ops pages: Settings, Cluster, Zigbee's Devices,
+  Pairing and Groups, Bluetooth, News, the Automations list) or `full` (the dashboard,
+  media pages, the network map). It names its width; there is no default. A plugin page's
+  view draws its own `Page`, so a list and its editor differ (an automation is `prose`).
+  The chat and the system map are not pages: each fills the main column with its own
+  layout. Dialogs and Sheets use shadcn's sizes.
 - **Heights.** The app frame is `h-dvh` with `overflow-hidden`, so it fills the visible area
   between a phone's browser toolbars. Not `h-screen`: on phones `100vh` is the height with
   the toolbars hidden. The page's viewport asks the browser to resize it for the on-screen
@@ -158,7 +169,7 @@ Compositions in `shelter/`:
 
 | Component | What it is |
 |---|---|
-| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Stack width="form"` keeps a form to `max-w-3xl`; `Grid` takes 1–6 columns, and `narrow` columns below `md` |
+| `Stack`, `Inline`, `Grid` | Layout for plugins: vertical, horizontal and grid arrangement with `gap`, `align` and `justify` props bound to the spacing scale (§4), `grow` to fill the parent and `wrap` (Inline); `Grid` takes 1–6 columns, and `narrow` columns below `md`. A form keeps to a readable width by its page's width (`Page width="prose"`), not by its own |
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held. The tooltip shows on hover and on the keyboard's focus, not on a focus that follows a click (a dialog that opens on its first button, or gives the focus back on close) |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
@@ -168,12 +179,12 @@ Compositions in `shelter/`:
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
 | `DetailLink`, `Place` | A detail's way to another entity's detail at a place in it (§7): a button that opens it, and shows nothing while the entity is not one this client sees; come back, it takes the focus again. A `Place` is the element there (a field, or a group of fields named by its label): when the detail opens `at` it, once (mounted again, as a section folds and unfolds, it leaves the focus alone), it scrolls to the top of the view (at once where motion is reduced), takes the focus, and lights up in `accent` with a `ring` for 2 s (the light goes out early when the place unmounts or is no longer the one opened). It sets its child's ref, class and `tabIndex`; the light is a ring offset by 0.5rem, so nothing moves |
 | `ConfirmDialog` | AlertDialog for operations with `confirm` (architecture §4.3): it calls `target`'s `op` with `args` as confirmed through the package's `operations` (`operations<Ops>()`, §7), which types `op`, `args` and the result `onDone` gets as its `call` does, shows its `optimistic` patch at once (rolled back if the call fails), and stays open with a spinner on its button until the call settles; its `children` sit between the question and the buttons, for choices the call takes (a removal's options). A call that runs long (a restart) takes `onCall` in place of the spinner and `onDone`: the dialog closes once the person agrees and hands the call over as `quiet`, and the caller shows its progress and how it ended |
-| `Page`, `PageHeader`, `Section` | The page container, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
+| `Page`, `PageHeader`, `Section` | The page container at its `width` (`prose`, `content`, `full`, §5; `data-page-width`) with the page's padding, its title row (title, actions) and titled sections. A sub-view's `PageHeader` takes `crumbs` (its `Breadcrumbs`, above the title) and `back` (the fallback path of a Back `IconButton` before the title, through `PageRoute.back`) |
 | `Breadcrumbs` | The places on the way to a sub-view (`{label, path}`), as links through `PageRoute.href`; the last is the current place. With more than three, the middle ones fold into a menu behind an ellipsis |
 | `MediaToolbar` | A media page's bar (§5): its `sections` (`{id, label, path}`) on the left as links, the `current` one underlined (`aria-current`); `search` (the field) and `end` (the player picker) on the right. Sections that do not fit go into a menu, which names the current one when it is there. Below `md` the search is an `IconButton` that opens the field across the bar, with a button and Esc to close it, giving the focus back to the button; the field reads `ToolbarSearchContext` (`compact`, `close`). `/` goes to the search from anywhere but another field |
 | `MediaSearch`, `SearchHit`, `SearchHits` | The toolbar's search field, on the registry's Command and Popover: a search icon, the text, a clear button and a search button. Typed text of two characters or more, 250 ms after the last key, shows the plugin's `hits` component for it in a popover, with "See all results"; focused and empty, it shows the last 8 searches on this page and device (`localStorage`, read and written in `try`, so a refused storage keeps them for the visit), each with a remove button. No row is chosen until the arrow keys choose one, so Enter sends the text (`onSubmit`); on a chosen row it opens it. `SearchHit` is one row: small art (`MediaArt` `xs`), title, subtitle and kind; `SearchHits` draws a list's first items as hits, skeleton rows while it loads and a line when it found nothing |
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
-| `Stat` | A labelled value (no label on a card, whose frame names it; `card` puts a page's headline number in a Card) |
+| `Stat` | A labelled value: bare in a card's body (no label: the frame names it), or with `card` one tile of a page's headline numbers, the one tile look of every page (Cluster's, Zigbee's): a glyph and the label, the value in tabular sans numerals with its unit, a hint. `tone` (`info`, `success`, `warning`, `destructive`) colours the value and the glyph, for a count of what is wrong; `onPress` makes the tile a toggle (`pressed`) that filters what is below it |
 | `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range`, or from 0 to 100 (a percent) when it names none or the state has none, narrowed by `min` and `max`; its `fill` is the theme's `on`, or `heat` or `cool` for a setpoint; swatches from the list of colours in its state field `list` (V5); a colour picker that reports once picked |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days) |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
@@ -184,7 +195,7 @@ Compositions in `shelter/`:
 | `Spectrum` | Live bars from a plugin topic's frames (`{bands: [0–255, …]}`, low to high, through `useTopic`), drawn on a canvas in the `on` colour (a toned card's tone, read again whenever it starts drawing after a still spell), eased between frames, with peaks that fall slowly; it stops drawing once still, and draws again at a new size. A narrow one gives neighbouring bands one bar, at their loudest; `fill` takes the height its parent leaves; `paused` watches nothing and leaves the bars at rest in their place (a row at rest before any frame) |
 | `PlayerPicker`, `PlayerList` | Choose a player among `players`: with `usePlayerPick(library)`, the players that can play the library's items (its own connection's, and any with `features.streams` when the library's `features.streams`), this client's own player first as "This device" (`useOwnPlayer()`), the first chosen until the person picks another; or any list. The picker is a button that names the chosen player and its state ("Living room · playing"; the state from `md`); it opens a Popover (a Drawer below `md`) of `PlayerList`: each player with its state and what plays, the chosen one checked, and `rowAction(player)`, the plugin's slot for an action on one row ("Play here"). The player's "Play on…" (§8.6) holds a `PlayerList` |
 | `StreamPlayer` | Plays any `PlayerStream` into one `<video>`: a library's file (`FileStream`, its URLs the media connection's `stream/` routes), natively or through `hls.js` for an HLS transcode where the browser has no HLS (loaded only then), with its subtitles as `<track>`s; or a stream source's live picture (`liveStream(entity)`), by WebRTC, then MSE, then MJPEG, only while `active`. One `Playback` out (state, position, duration, error, the live method, and `blocked` when the browser waits for a tap) and one handle (`video`, play, pause, seek, retry), whichever engine plays |
-| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useQuery`'s state) in a titled Card, with its loading, failed and empty states; a result of another kind, or one that is not data, is a failure. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
+| `DataTable`, `TimeSeriesChart` | A query's `TableData` and `SeriesData` (`useQuery`'s state) in a titled Card, with its loading, failed and empty states; a result of another kind, or one that is not data, is a failure. The table scrolls inside its own area, at most `max-h-96` tall; long text wraps, other cells keep to one line. `DataHead` is a column's heading in the one look of every table (this one, Zigbee's devices, `TrackList`): `text-xs`, `muted-foreground`, sentence case, `align="end"` for numbers; with `onSort` a button that sorts by the column, `sort` giving `aria-sort` and its caret. The chart draws lines or stacked areas in the five chart tokens (so a query returns at most five named series), "other" in `muted-foreground`, with a legend of each series' latest value |
 | `VideoView` | A `media.stream_source` entity's picture where it sits, drawn by `StreamPlayer`: live while on screen, muted, with its LIVE badge and a failure note with "Try again"; `still` shows a snapshot renewed every 30 s while on screen instead. It only shows: a click plays the source on this device's player (`media.player.play` with the source's id), whose full-screen view (§8.6) has the sound, full screen and "Play on…"; with no player of its own it is no button. `fill` takes the parent's height (a card's body) and letterboxes the picture; otherwise the frame has the picture's shape, at most 75vh tall |
 | `Photo` | A picture at its parent's width (a photo taken from a camera) |
 | `Markdown` | The SDK's markdown parser drawn with tokens (chat, plugin text) |
@@ -231,7 +242,7 @@ export default {
       detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
     },
   },
-  pages: [{ id: "library", view: ({ connection }) => … }],
+  pages: [{ id: "library", view: ({ connection }) => <Page width="full">…</Page> }],
 } satisfies PluginUi;
 ```
 
@@ -251,6 +262,10 @@ export default {
   connection's id. The shell routes it as `<connection>.<page>`; when more than one
   connection shows it, its title names the connection ("Library: Den"). A guest sees only
   the pages marked `guests`.
+- **A page draws its `Page`.** The shell draws a page's view as it is, in the main column;
+  the view wraps what it shows in `Page` at its width (§5, U25), so each place in it may
+  take its own (the Automations list `content`, an automation `prose`). While its module
+  loads the page shows nothing; a page that fails shows the shell's line in a `prose` page.
 - **Dev server.** `npm run -w apps/web dev` imports each plugin's `ui/src/index.tsx` from source,
   found by its folder (`plugins/<plugin id>/ui`), so editing it hot-reloads.
 - The shell calls each slot as a function. A slot left out, or one that returns null, gets
@@ -287,6 +302,14 @@ export default {
   operation id known only at run time (a setup action, an automation's step). A map's
   `useQuery` is a member (`tapo.useQuery(…)`), not a name of its own, so the rules of hooks
   hold for it by convention only: call it at the top of a component, never in a condition.
+- **Labels.** `fieldLabel(schema, path)`
+  gives the field at a dotted `path` (a list's items by index: `days.0.high`) of a JSON
+  Schema (an event's, an operation's arguments) as a person reads it: `label`, its own
+  `title`, else its key as a label (a title Pydantic generated from the key, "Rain Prob",
+  counts as none), `trail` (the labels on the way to it), `unit` (`x-shelter-unit`) and
+  `description`; it follows `$ref`s, lists and unions, and never names a field by its
+  model's title. `labelOf(key)` is a key in sentence case with acronyms in capitals
+  (`ca_cert` gives "CA cert"), as the hub's form labels are.
 - **Events.** `useEvent(entity, onEvent)` gets each event the entity emits while it is
   mounted.
 - **Times.** `useNow(everyMs)` gives the time, renewed on each boundary of `everyMs`, so
@@ -915,6 +938,8 @@ Both plugins add a page: a `pages` entry with its `view` in the UI, and its titl
   document and on every card, but for a `MediaRow`'s shelf), no vertical scrollbar outside
   the main column, and a screenshot against its baseline (Playwright's bundled Chromium,
   fonts self-hosted, so renders are stable on one machine).
+- Each screen test also holds every `Page` to its width (§5): a `prose` page is at most
+  42rem wide, a `content` one 80rem.
 - `make check` runs the Playwright suite after `npm test`. Baselines are git-ignored: a run
   writes the ones that are missing, so a fresh checkout starts with its own. `make
   ui-baseline` rewrites them after an intended change of look.
