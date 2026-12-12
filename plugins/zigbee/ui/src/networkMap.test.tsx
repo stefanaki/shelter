@@ -143,10 +143,19 @@ describe("readMesh", () => {
 let host: ReturnType<typeof fakeHost>;
 let opened: DetailPlace[];
 
+const ASLEEP = "0x00158d0001000042";
 const DEVICES = [
   entity(`zigbee.${LAMP}`, "zigbee.device", {}, { name: "Ceiling lamp" }),
   entity(`zigbee.${PLUG}`, "zigbee.device", {}, { name: "Plug" }),
   entity(`zigbee.${DOOR}`, "zigbee.device", {}, { name: "Front door" }),
+  // Devices the scan did not reach.
+  entity(
+    `zigbee.${ASLEEP}`,
+    "zigbee.device",
+    { last_seen: NOW_S - 3600 },
+    { name: "Bathroom sensor" },
+  ),
+  entity(`zigbee.0x00158d0001000043`, "zigbee.device", {}, { name: "Attic" }),
 ];
 
 function show(path: string[] = []) {
@@ -225,12 +234,45 @@ describe("NetworkMapPage", () => {
     expect(meshNode("Ceiling lamp, Router").textContent).toContain(
       "Router · LQI 168",
     );
-    expect(meshNode("Lost, End device").textContent).toContain(
+    // A node the hub knows no device of is named as such, not by its address.
+    expect(meshNode("Unknown device, End device").textContent).toContain(
       "End device · no route",
     );
+    expect(mesh().textContent).not.toContain(LOST);
     expect(screen.getByRole("group", { name: "Legend" }).textContent).toContain(
       "Weak, LQI under 40",
     );
+  });
+
+  it("lists beside the map the devices the scan did not reach, which open", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW_S * 1000);
+    show();
+    await answer("zigbee.last_network_map", MAP);
+
+    const missing = screen.getByRole("list", { name: "Not on the map: 2" });
+    expect(
+      within(missing)
+        .getAllByRole("listitem")
+        .map((row) => row.textContent),
+    ).toEqual([
+      "AtticNot heard since the hub started",
+      "Bathroom sensorLast seen 1 hour ago",
+    ]);
+    fireEvent.click(
+      within(missing).getByRole("button", { name: /^Bathroom sensor/ }),
+    );
+    expect(opened).toEqual([{ entity: `zigbee.${ASLEEP}`, at: null }]);
+  });
+
+  it("puts the legend in the view's frame, under the graph", async () => {
+    show();
+    await answer("zigbee.last_network_map", MAP);
+
+    const frame = mesh().parentElement!;
+    expect(
+      within(frame).getByRole("group", { name: "Legend" }).textContent,
+    ).toContain("Did not answer the scan");
   });
 
   it("shapes each node by its role, its focus ring and its body alike", async () => {
@@ -276,7 +318,11 @@ describe("NetworkMapPage", () => {
     );
     fireEvent.keyDown(meshNode("Plug, Router"), { key: "Enter" });
     fireEvent.click(within(meshNode("Coordinator")).getByText("Coordinator"));
-    fireEvent.click(within(meshNode("Lost, End device")).getByText("Lost"));
+    fireEvent.click(
+      within(meshNode("Unknown device, End device")).getByText(
+        "Unknown device",
+      ),
+    );
 
     expect(opened).toEqual([
       { entity: `zigbee.${LAMP}`, at: null },
@@ -379,6 +425,9 @@ describe("NetworkMapPage", () => {
       within(screen.getByRole("list", { name: "End devices: 2" })).getByText(
         "No route to the coordinator",
       ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("list", { name: "Not on the map: 2" }),
     ).toBeTruthy();
 
     fireEvent.click(within(routers).getByRole("button", { name: /^Plug/ }));

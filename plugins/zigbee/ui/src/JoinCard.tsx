@@ -90,7 +90,7 @@ export function JoinCard({
             {join.ieee_address}
           </p>
         </div>
-        <StatusBadge status={status} />
+        <JoinBadge status={status} />
       </div>
       <Timeline steps={stepsOf(join)} />
       <JoinActions device={device} status={status} coordinator={coordinator} />
@@ -103,7 +103,7 @@ function DeviceTile({ device }: { device: Entity }) {
   return <KindTile icon={useKindIcon(device, info)} size="md" />;
 }
 
-function StatusBadge({ status }: { status: JoinStatus }) {
+function JoinBadge({ status }: { status: JoinStatus }) {
   const t = useT();
   const { word, tone, icon: Glyph } = STATUS[status];
   return (

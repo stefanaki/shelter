@@ -283,7 +283,6 @@ const messages = {
     "device.waiting": "Its facts come back when it reports again.",
     "device.weak": "Weak link to the network",
     "device.weakWord": "Weak",
-    "device.zigbeeId": "Reported as",
     "device.bindings": "Bindings",
     "device.bindingsHelp":
       "What it commands directly, so it works while the hub is down.",
@@ -500,7 +499,6 @@ const messages = {
     "groups.deleteMembersOne": "Its 1 member no longer answers to it.",
     "groups.deleteTitle": "Delete {name}?",
     "groups.empty": "No members yet",
-    "groups.id": "ID {id}",
     "groups.idFormat": "A whole number, such as 12",
     "groups.idHint":
       "From {min} to {max}. Leave it empty and Zigbee2MQTT gives the lowest free one.",
@@ -573,6 +571,7 @@ const messages = {
       "Paste the QR code's text, or type the address and the key as <address>|<key>. Spaces and dashes between the key's groups are fine.",
     "install.key":
       "Its key is not 6, 8, 12 or 16 bytes in hex, with its CRC or without it.",
+    "install.example": "e.g. {code}",
     "install.label": "Code",
     "install.long": "An install code has at most 200 characters.",
     "install.offline": "Zigbee2MQTT takes a code only while it is online.",
@@ -604,6 +603,9 @@ const messages = {
     "map.lineAlone": "{role} · no route",
     "map.list": "List",
     "map.lqi": "LQI {quality}",
+    "map.missing": "Not on the map: {count}",
+    "map.missingHint":
+      "The scan did not reach these devices. A sleeping end device often misses a scan; one that stays off the map may be out of range.",
     "map.more": "And {count} more",
     "map.neighbours": "Neighbours",
     "map.noLinks": "No links in this scan",
@@ -611,6 +613,7 @@ const messages = {
     "map.none": "No map yet",
     "map.noneHint":
       "A scan asks each router for its neighbours. It takes up to 2 minutes, and the network is slower while it runs.",
+    "map.notSeen": "Not heard since the hub started",
     "map.openHint": "Click or press Enter for its details",
     "map.routers": "Routers",
     "map.scan": "Scan the network",
@@ -623,6 +626,7 @@ const messages = {
     "map.seen": "Last seen {when}",
     "map.stop": "Stop waiting",
     "map.unanswered": "Did not answer the scan",
+    "map.unknown": "Unknown device",
     "map.unreached": "No route to the coordinator",
     "map.uplink": "Link towards the coordinator",
     "map.views": "Show the map as",
@@ -1239,7 +1243,6 @@ const messages = {
     "device.waiting": "Τα στοιχεία της επιστρέφουν όταν αναφέρει ξανά.",
     "device.weak": "Αδύναμη σύνδεση με το δίκτυο",
     "device.weakWord": "Αδύναμη",
-    "device.zigbeeId": "Αναφέρεται ως",
     "device.bindings": "Δεσμεύσεις",
     "device.bindingsHelp":
       "Τι ελέγχει απευθείας, ώστε να δουλεύει όταν το hub είναι εκτός.",
@@ -1456,7 +1459,6 @@ const messages = {
     "groups.deleteMembersOne": "Το 1 μέλος της δεν της απαντά πια.",
     "groups.deleteTitle": "Διαγραφή: {name};",
     "groups.empty": "Χωρίς μέλη ακόμα",
-    "groups.id": "ID {id}",
     "groups.idFormat": "Ακέραιος αριθμός, π.χ. 12",
     "groups.idHint":
       "Από {min} έως {max}. Αν μείνει κενό, το Zigbee2MQTT δίνει το μικρότερο ελεύθερο.",
@@ -1529,6 +1531,7 @@ const messages = {
       "Επικολλήστε το κείμενο του κωδικού QR, ή γράψτε τη διεύθυνση και το κλειδί ως <διεύθυνση>|<κλειδί>. Κενά και παύλες ανάμεσα στις ομάδες του κλειδιού επιτρέπονται.",
     "install.key":
       "Το κλειδί του δεν είναι 6, 8, 12 ή 16 byte σε δεκαεξαδική μορφή, με το CRC του ή χωρίς αυτό.",
+    "install.example": "π.χ. {code}",
     "install.label": "Κωδικός",
     "install.long": "Ένας κωδικός εγκατάστασης έχει έως 200 χαρακτήρες.",
     "install.offline":
@@ -1561,6 +1564,9 @@ const messages = {
     "map.lineAlone": "{role} · χωρίς διαδρομή",
     "map.list": "Λίστα",
     "map.lqi": "LQI {quality}",
+    "map.missing": "Εκτός χάρτη: {count}",
+    "map.missingHint":
+      "Η σάρωση δεν έφτασε σε αυτές τις συσκευές. Μια τελική συσκευή που κοιμάται συχνά χάνει μια σάρωση· αν μένει εκτός χάρτη, μπορεί να είναι εκτός εμβέλειας.",
     "map.more": "Και {count} ακόμα",
     "map.neighbours": "Γείτονες",
     "map.noLinks": "Καμία σύνδεση σε αυτή τη σάρωση",
@@ -1568,6 +1574,7 @@ const messages = {
     "map.none": "Δεν υπάρχει χάρτης ακόμα",
     "map.noneHint":
       "Η σάρωση ρωτά κάθε δρομολογητή για τους γείτονές του. Διαρκεί έως 2 λεπτά, και το δίκτυο είναι πιο αργό όσο τρέχει.",
+    "map.notSeen": "Δεν ακούστηκε από την εκκίνηση του hub",
     "map.openHint": "Κλικ ή Enter για τις λεπτομέρειες",
     "map.routers": "Δρομολογητές",
     "map.scan": "Σάρωση του δικτύου",
@@ -1580,6 +1587,7 @@ const messages = {
     "map.seen": "Τελευταία φορά {when}",
     "map.stop": "Διακοπή αναμονής",
     "map.unanswered": "Δεν απάντησε στη σάρωση",
+    "map.unknown": "Άγνωστη συσκευή",
     "map.unreached": "Καμία διαδρομή προς τον συντονιστή",
     "map.uplink": "Σύνδεση προς τον συντονιστή",
     "map.views": "Εμφάνιση του χάρτη ως",

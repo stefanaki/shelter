@@ -130,10 +130,12 @@ export function InstallCode({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            placeholder="Z:0017880109ABCDEF$I:83FED3407A939723…"
+            placeholder={t("install.example", {
+              code: "Z:0017880109ABCDEF$I:83FED3407A939723…",
+            })}
             aria-invalid={problem !== null}
             aria-describedby={problem !== null ? errorId : hintId}
-            className="min-h-0 resize-none font-mono text-sm break-all"
+            className="min-h-0 resize-none font-mono text-sm break-all placeholder:font-sans"
             onChange={(event) => {
               setTyped(event.target.value);
               if (sent.phase !== "pending") setSent({ phase: "idle" });

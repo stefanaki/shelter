@@ -64,18 +64,19 @@ describe("the table", () => {
       "Ceiling lamp9290022166 · Philips",
       "RouterMains",
       "—No battery",
-      "168168 of 255, good",
+      "", // bars, their number in a tooltip
       "1 minute ago" + exactly(NOW_S - 60),
-      "Update available1.122.2",
+      "1.122.2Update available",
       "Available",
     ]);
     expect(cells[1]).toEqual([
       "Door sensorMCCGQ11LM · Aqara",
       "End deviceBattery",
       "12%12%, low",
-      "3030 of 255, weak",
+      "",
       "1 hour ago" + exactly(NOW_S - 3600),
-      "Up to date0x00000003",
+      "—Not reported", // up to date: no badge, and no build to show
+
       "Available",
     ]);
     expect(cells[2]).toEqual([
@@ -89,7 +90,14 @@ describe("the table", () => {
     ]);
     expect(cells[3]?.[5]).toBe("Updating, 42% · about 13 min left");
     expect(cells[3]?.[6]).toBe("Unavailable");
-    expect(cells[4]?.[5]).toBe("No updates over the air");
+    expect(cells[4]?.[5]).toBe("—Not reported");
+    const links = rows().map((row) => within(row).getAllByRole("cell")[3]!);
+    expect(
+      within(links[0]!).getByRole("img", { name: "168 of 255, good" }),
+    ).toBeTruthy();
+    expect(
+      within(links[1]!).getByRole("img", { name: "30 of 255, weak" }),
+    ).toBeTruthy();
   });
 
   it("marks a low battery and a weak link in the warning colour", async () => {
@@ -100,12 +108,12 @@ describe("the table", () => {
     expect(within(door).getByText("12%").parentElement!.className).toContain(
       "text-warning",
     );
-    expect(within(door).getByText("30").parentElement!.className).toContain(
-      "text-warning",
-    );
+    expect(
+      within(door).getByRole("img", { name: /weak/ }).getAttribute("class"),
+    ).toContain("text-warning");
     const lamp = rows()[0]!;
     expect(
-      within(lamp).getByText("168").parentElement!.className,
+      within(lamp).getByRole("img", { name: /good/ }).getAttribute("class"),
     ).not.toContain("text-warning");
   });
 

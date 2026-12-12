@@ -291,7 +291,7 @@ pairing page and adds or removes entities.
   `measured` ones as the switch does, and lists the device's facts.
 - **Remote:** its last press as the headline, in words (`on_press_release` is "On release"),
   and how long ago it came; its battery from three cells wide. The detail lists the actions
-  it sends, by name and by Z2M's word, which an automation's trigger matches.
+  it sends, by name only (Z2M's word is an identifier, U24), the last marked.
 - **Lock:** locked (green), unlocked (its glyph in the `on` colour, the word in the
   foreground, as the light scheme's `on` is too pale for text) or jammed
   (`not_fully_locked`, amber) as the headline, and under it the door when the lock sees it
@@ -449,6 +449,10 @@ pairing page and adds or removes entities.
   or more has the battery, the link and the last seen at its foot; each detail lists them.
   An unavailable entity says when its device was last seen. A group has no device of its
   own, and shows none.
+- **A device's identity** is its description ("Temperature, humidity and pressure sensor"),
+  its model and its maker; the model id it reports (`lumi.weather`) and its manufacturer's
+  code name never show, as identifiers (U24), and a device without a model is "Unknown
+  model". Its detail shows its IEEE address, the one identifier it shows (with Copy).
 - Plugin pages:
   - **Pairing** (owners): the join window as a ring. Closed, Open the network (the page's
     primary action) opens it for 254 s through every router or one, chosen from the
@@ -470,7 +474,8 @@ pairing page and adds or removes entities.
     for one; beside the list, how to pair: the steps, and pairing mode as a bulb, a sensor
     and a plug do it. A window through a router that is unavailable or gone extends through
     every router, and the window says so. Above the guide, an install code: when a device
-    needs one (its label or box, often as a QR code), a monospace field checked as
+    needs one (its label or box, often as a QR code), a monospace field (its placeholder
+    an example, "e.g. Z:…", in the muted sans, so it never reads as a typed code) checked as
     `add_install_code` checks it (the UI and the backend read the same cases,
     `tests/install_codes.json`) once the person leaves it, then as they type, with the
     address the code names when it reads; a key typed in groups is sent without its spaces
@@ -502,10 +507,12 @@ pairing page and adds or removes entities.
     common laptop's width), where its seven columns fit beside the open sidebar and the
     device's name keeps 200 px in Greek too, the list is a table: the device (its glyph,
     name, model and maker), its type and power source, its battery and link quality,
-    each with the device card's glyph and a low battery and a weak link in the warning
-    colour, its last seen (how long ago, and the moment on a second line while its row
-    is hovered or focused), its firmware (where it stands, an update's percent and time
-    left, and its build; a long state wraps) and its availability. Its header stays at
+    the battery with the device card's glyph and the link as signal bars (its quality, "76
+    of 255, fair", in their tooltip), a low battery and a weak link in the warning colour,
+    its last seen (how long ago, and the moment on a second line while its row is hovered
+    or focused), its firmware (its build, and a badge only while an update is there to
+    have: available, scheduled, or its percent and time left) and its availability (a dot
+    and a word). Its header stays at
     the top while the page scrolls; each column sorts from its header (ascending, then
     descending; `aria-sort` and a polite line say which), a device with no value for the
     column last either way, alike ones by name. Below it, a card for each device with the
@@ -524,7 +531,8 @@ pairing page and adds or removes entities.
   - **Groups**: the network's Zigbee groups by name, each a card: its glyph in the
     `on` colour while the group is on, its name (renamed in place), its live state in the
     group card's words ("On · 71% · 2700 K", Off, or no members yet) with its switch, and its
-    ID, member count and kind (lights or switches). Under it the members, each by its
+    member count and kind (lights or switches); its ID shows only where it is asked for or
+    freed (New group, Delete). The cards sit in a grid: two from `md`, three from `2xl`. Under it the members, each by its
     device's glyph and name and the endpoint's name and number where Z2M names one ("left ·
     endpoint 1"), else the device's model and maker, with whether it is on or unavailable,
     and a button that removes it. At the card's foot: Add lights or switches, a button that
@@ -604,10 +612,15 @@ pairing page and adds or removes entities.
     graph view, from the coordinator outward: a link from fewer hops to more is a lane,
     and one between nodes as far away crosses the lanes. The coordinator is a ringed card,
     a router a card, an end device a pill, each with the glyph of what it is and a dot
-    (answered, did not answer the scan, unavailable), and under its name its role and its
-    best link towards the coordinator. One line joins two neighbours, at the weaker side's
+    (answered, did not answer the scan, unavailable), and under its name its role
+    and its best link towards the coordinator. A node the hub knows no device of is "Unknown
+    device", its address in its facts. One line joins two neighbours, at the weaker side's
     quality: 100 and up good (`success`, thick), 40 to 99 fair (`warning`), under 40 weak
-    (`destructive`, thin and dashed), with a legend. Hovered or focused, a node's links
+    (`destructive`, thin and dashed), with a legend in the view's frame, under the graph,
+    so it never covers a node. The view fits the graph close to its edges, up to 125%, with no
+    attribution. Beside the map (below it in the List view), the devices the scan did not
+    reach, by name with when each was last seen, each opening its detail: a sleeping end
+    device often misses a scan. Hovered or focused, a node's links
     stand out and, from `md`, its facts show: model, IEEE address, each neighbour with its
     quality as a number and a bar, when it was heard. A click, Enter or Space opens its device's
     detail. The page opens on `last_network_map` and scans only on request, since a scan

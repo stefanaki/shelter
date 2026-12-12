@@ -79,7 +79,6 @@ export function GroupPanel({
   // As the hub has them, as the page's summary counts them.
   const count = membersOf(group).length;
   const facts = [
-    state ? t("groups.id", { id: state.group_id }) : null,
     t(count === 1 ? "groups.membersOne" : "groups.members", { count }),
     state?.kind
       ? t(state.kind === "light" ? "groups.lights" : "groups.switches")

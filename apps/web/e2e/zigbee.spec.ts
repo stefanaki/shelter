@@ -9,6 +9,15 @@ test("the network map draws the mesh, and a node opens its device", async ({
   const mesh = page.getByRole("group", { name: "Zigbee mesh" });
   await expect(mesh.getByRole("group", { name: "Coordinator" })).toBeVisible();
   await expect(page.getByText("Routers: 4 · End devices: 8")).toBeVisible();
+  // A device the hub does not know is named as such; the devices the scan missed are
+  // listed beside the map, and the legend is in it from md.
+  await expect(
+    mesh.getByRole("group", { name: "Unknown device, End device" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: /^Not on the map: \d+$/ }),
+  ).toContainText("Blind");
+  await expect(page.getByText("React Flow")).toHaveCount(0);
   await checkScreen(page, "network-map");
 
   // A phone shows no facts, which would cover its view, and starts at the coordinator.
@@ -31,6 +40,9 @@ test("the network map draws the mesh, and a node opens its device", async ({
 test("the network map as lists", async ({ page }) => {
   await openShell(page, "/#/page/zigbee.network/list", { cards: true });
   await expect(page.getByRole("list", { name: "Routers: 4" })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: /^Not on the map: \d+$/ }),
+  ).toContainText("Blind");
   await checkScreen(page, "network-map-list");
 
   await page.getByRole("button", { name: /^Stairs/ }).click();
@@ -274,7 +286,8 @@ test("the groups page creates a group, and the simulator's two-gang switch joins
   await openShell(page, "/#/page/zigbee.groups", { zigbeeGroups: true });
   const downstairs = page.getByRole("region", { name: "Downstairs" });
   await expect(downstairs).toContainText("On · 71% · 2700 K");
-  await expect(downstairs).toContainText("ID 1 · 2 members · Lights");
+  await expect(downstairs).toContainText("2 members · Lights");
+  await expect(downstairs).not.toContainText("ID 1");
   await checkScreen(page, "groups");
 
   await page.getByRole("button", { name: "New group" }).click();
@@ -320,7 +333,7 @@ test("the groups page creates a group, and the simulator's two-gang switch joins
   await expect(
     worktop.getByRole("list", { name: "Members of Worktop" }),
   ).toContainText("Kitchen switchleft · endpoint 1Off");
-  await expect(worktop).toContainText("ID 2 · 1 member · Switches");
+  await expect(worktop).toContainText("1 member · Switches");
   await checkScreen(page, "groups-joined");
 });
 

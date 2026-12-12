@@ -57,13 +57,9 @@ describe("the list", () => {
     ).toEqual(["Downstairs", "Garden", "Landing"]);
     expect(screen.getByText("3 groups · 2 members")).toBeTruthy();
     expect(panel("Downstairs").textContent).toContain("On · 64% · 2900 K");
-    expect(panel("Downstairs").textContent).toContain(
-      "ID 1 · 1 member · Lights",
-    );
+    expect(panel("Downstairs").textContent).toContain("1 member · Lights");
     expect(panel("Landing").textContent).toContain("Off");
-    expect(panel("Landing").textContent).toContain(
-      "ID 2 · 1 member · Switches",
-    );
+    expect(panel("Landing").textContent).toContain("1 member · Switches");
     expect(panel("Garden").textContent).toContain("No members yet");
     expect(panel("Garden").textContent).toContain(
       "No lights or switches in this group yet.",

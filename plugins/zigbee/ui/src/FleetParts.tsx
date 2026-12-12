@@ -1,17 +1,14 @@
+import { ArrowCircleUpIcon, ClockIcon } from "@phosphor-icons/react";
 import {
-  ArrowCircleUpIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  ProhibitIcon,
-  QuestionIcon,
-} from "@phosphor-icons/react";
-import { type IconType, cn, formatAgo, intlTag, useLocale } from "@shelter/sdk";
+  Hint,
+  type IconType,
+  cn,
+  formatAgo,
+  intlTag,
+  useLocale,
+} from "@shelter/sdk";
 import { deviceTypeWord, powerSourceWord } from "./DeviceIdentity";
-import {
-  type FirmwareStatus,
-  remainingText,
-  versionOf,
-} from "./FirmwareSection";
+import { type FirmwareStatus, remainingText } from "./FirmwareSection";
 import type { FleetDevice } from "./fleet";
 import { type Translate, useT } from "./i18n";
 import {
@@ -22,7 +19,7 @@ import {
   linkIcon,
   linkRating,
 } from "./presence";
-import { TONE_TEXT, type Tone } from "./surfaces";
+import { toneClass } from "./surfaces";
 
 function Missing({ label }: { label: string }) {
   return (
@@ -101,17 +98,26 @@ export function BatteryValue({ device }: { device: FleetDevice }) {
   );
 }
 
+/** The link as signal bars, its number in the tooltip (Z3): the bars say how it is at a
+ * glance; 76 of 255 says little more. */
 export function LinkValue({ device }: { device: FleetDevice }) {
   const t = useT();
   const quality = device.state?.link_quality;
   if (quality == null) return <Missing label={t("state.unknown")} />;
+  const Glyph = linkIcon(quality);
+  const words = t(LINK_TEXT[linkRating(quality)], { quality });
   return (
-    <Reading
-      icon={linkIcon(quality)}
-      warn={isWeakLink(quality)}
-      shown={String(quality)}
-      spoken={t(LINK_TEXT[linkRating(quality)], { quality })}
-    />
+    <Hint text={words} className="rounded-sm">
+      <Glyph
+        role="img"
+        aria-label={words}
+        data-link={linkRating(quality)}
+        className={cn(
+          "size-5 shrink-0",
+          isWeakLink(quality) ? "text-warning" : "text-muted-foreground",
+        )}
+      />
+    </Hint>
   );
 }
 
@@ -146,13 +152,14 @@ export function SeenValue({
   );
 }
 
-interface FirmwareLook {
+interface Update {
   icon: IconType;
-  tone: Tone;
   text: string;
 }
 
-function firmwareLook(status: FirmwareStatus, t: Translate): FirmwareLook {
+/** What an update is doing, when there is one: nothing for a device that is up to date,
+ * not checked yet or cannot be updated, which the version says enough of. */
+function updateOf(status: FirmwareStatus, t: Translate): Update | null {
   switch (status.kind) {
     case "updating": {
       const figures = [
@@ -163,57 +170,43 @@ function firmwareLook(status: FirmwareStatus, t: Translate): FirmwareLook {
       ];
       return {
         icon: ArrowCircleUpIcon,
-        tone: "info",
         text: figures.filter((part) => part !== null).join(" · "),
       };
     }
     case "available":
-      return {
-        icon: ArrowCircleUpIcon,
-        tone: "info",
-        text: t("firmware.available"),
-      };
+      return { icon: ArrowCircleUpIcon, text: t("firmware.available") };
     case "scheduled":
-      return { icon: ClockIcon, tone: "info", text: t("firmware.scheduled") };
+      return { icon: ClockIcon, text: t("firmware.scheduled") };
     case "current":
-      return {
-        icon: CheckCircleIcon,
-        tone: "muted",
-        text: t("firmware.current"),
-      };
     case "unchecked":
-      return {
-        icon: QuestionIcon,
-        tone: "muted",
-        text: t("firmware.unchecked"),
-      };
     case "unsupported":
-      return {
-        icon: ProhibitIcon,
-        tone: "muted",
-        text: t("firmware.unsupported"),
-      };
+      return null;
   }
 }
 
+/** The installed version, and a badge only while an update is there to have (Z3). */
 export function FirmwareValue({ device }: { device: FleetDevice }) {
   const t = useT();
   const { firmware, state } = device;
   if (!firmware || !state) return <Missing label={t("state.unknown")} />;
-  const { icon: Glyph, tone, text } = firmwareLook(firmware, t);
-  const build =
-    state.info.firmware ?? versionOf(state.info.update?.installed_version);
+  const update = updateOf(firmware, t);
+  const build = state.info.firmware;
   return (
-    <span className="flex flex-col">
-      <span className={cn("inline-flex items-center gap-1.5", TONE_TEXT[tone])}>
-        <Glyph aria-hidden className="size-4 shrink-0" />
-        <span className={tone === "muted" ? "text-foreground" : undefined}>
-          {text}
-        </span>
-      </span>
-      {build !== null && (
-        <span className="pl-5.5 font-mono text-xs text-muted-foreground">
-          {build}
+    <span className="flex flex-col items-start gap-1">
+      {build != null && <span className="tabular-nums">{build}</span>}
+      {build == null && !update && (
+        <Missing label={t("firmware.buildUnknown")} />
+      )}
+      {update && (
+        <span
+          data-update={firmware.kind}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs",
+            toneClass("info"),
+          )}
+        >
+          <update.icon aria-hidden className="size-3.5 shrink-0" />
+          {update.text}
         </span>
       )}
     </span>

@@ -21,6 +21,7 @@ import {
   useLocale,
   useNow,
   usePageRoute,
+  stateOf,
 } from "@shelter/sdk";
 import {
   type ReactNode,
@@ -51,11 +52,13 @@ import {
 } from "./mesh";
 import { RestartCard, useZigbee2mqtt } from "./RestartCard";
 import { RunProgress } from "./RunProgress";
-import type { MapNode, NetworkMap } from "./types.gen";
+import type { DeviceState, MapNode, NetworkMap } from "./types.gen";
+import { useNameCollator } from "./fleet";
 import { reasonOf, zigbee } from "./calls";
 import { LINK_WORD, linkRating } from "./presence";
 
 const LIST = "list";
+const COORDINATOR = "Coordinator";
 const AGO_EVERY_MS = 30_000;
 
 export function NetworkMapPage({ connection }: { connection: string }) {
@@ -76,12 +79,27 @@ export function NetworkMapPage({ connection }: { connection: string }) {
       node.entity === null ? undefined : byId.get(node.entity),
     [byId],
   );
+  // A node the hub knows no device of is named as such: Zigbee2MQTT names it by its
+  // address, which shows in its facts.
   const nameOf = useCallback(
-    (node: MapNode) => entityOf(node)?.name ?? node.name,
-    [entityOf],
+    (node: MapNode) =>
+      entityOf(node)?.name ??
+      (node.entity === null && node.type !== COORDINATOR
+        ? t("map.unknown")
+        : node.name),
+    [entityOf, t],
   );
   const { map } = scan;
   const mesh = useMemo(() => map && readMesh(map, nameOf), [map, nameOf]);
+  const collator = useNameCollator();
+  const unreached = useMemo(() => {
+    if (!map) return [];
+    const reached = new Set(map.nodes.map((node) => node.entity));
+    return devices
+      .filter((device) => !reached.has(device.id))
+      .sort((a, b) => collator.compare(a.name, b.name));
+  }, [map, devices, collator]);
+  const openDevice = (entity: string) => detail.open({ entity, at: null });
   const list = route.path[0] === LIST;
   const scanning = scan.since !== null;
   const open = (point: Point) => {
@@ -116,11 +134,27 @@ export function NetworkMapPage({ connection }: { connection: string }) {
     );
   else if (list)
     body = (
-      <MeshList mesh={mesh} entityOf={entityOf} nameOf={nameOf} open={open} />
+      <Stack gap={6}>
+        <MeshList mesh={mesh} entityOf={entityOf} nameOf={nameOf} open={open} />
+        <Unreached devices={unreached} open={openDevice} />
+      </Stack>
     );
   else
     body = (
-      <MeshGraph mesh={mesh} entityOf={entityOf} nameOf={nameOf} open={open} />
+      <div
+        className={cn(
+          "grid min-w-0 gap-6",
+          unreached.length > 0 && "lg:grid-cols-[minmax(0,1fr)_18rem]",
+        )}
+      >
+        <MeshGraph
+          mesh={mesh}
+          entityOf={entityOf}
+          nameOf={nameOf}
+          open={open}
+        />
+        <Unreached devices={unreached} open={openDevice} />
+      </div>
     );
 
   return (
@@ -240,7 +274,8 @@ function MeshGraph({ mesh, entityOf, nameOf, open }: ShownProps) {
       {alone ? (
         <p className="text-sm text-muted-foreground">{t("map.alone")}</p>
       ) : null}
-      <div className="flex h-96 overflow-hidden rounded-lg border md:h-160">
+      {/* The legend is in the view's frame, under the graph, so it never covers a node. */}
+      <div className="flex h-128 flex-col overflow-hidden rounded-lg border md:h-160">
         <GraphView
           label={t("map.label")}
           nodes={graph.nodes}
@@ -265,9 +300,49 @@ function MeshGraph({ mesh, entityOf, nameOf, open }: ShownProps) {
           onNodeClick={(node) => open(node.data)}
           phoneFit="start"
         />
+        <MeshLegend className="border-t bg-card px-3 py-2" />
       </div>
-      <MeshLegend />
     </Stack>
+  );
+}
+
+/** The devices the scan did not reach: on no route the coordinator learnt of, so not on
+ * the map (Z6). A sleeping end device often misses a scan. */
+function Unreached({
+  devices,
+  open,
+}: {
+  devices: readonly Entity[];
+  open(entity: string): void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const now = useNow(AGO_EVERY_MS).getTime();
+  if (devices.length === 0) return null;
+  const title = t("map.missing", { count: devices.length });
+  return (
+    <Section title={title}>
+      <p className="text-sm text-muted-foreground">{t("map.missingHint")}</p>
+      <List label={title}>
+        {devices.map((device) => {
+          const seen = stateOf<DeviceState>(device)?.last_seen ?? null;
+          return (
+            <ListRow
+              key={device.id}
+              title={device.name}
+              meta={
+                device.state?.status === "offline"
+                  ? t("device.unavailable")
+                  : seen !== null
+                    ? t("map.seen", { when: formatAgo(seen, locale, now) })
+                    : t("map.notSeen")
+              }
+              onOpen={() => open(device.id)}
+            />
+          );
+        })}
+      </List>
+    </Section>
   );
 }
 
@@ -350,13 +425,16 @@ const LINES = [
   { key: "map.weak", line: "border-t-2 border-dashed border-destructive" },
 ] as const;
 
-function MeshLegend() {
+function MeshLegend({ className }: { className?: string }) {
   const t = useT();
   return (
     <div
       role="group"
       aria-label={t("map.legend")}
-      className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground"
+      className={cn(
+        "flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground",
+        className,
+      )}
     >
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {ROLES.map((role) => (

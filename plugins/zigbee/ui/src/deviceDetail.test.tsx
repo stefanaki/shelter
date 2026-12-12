@@ -91,7 +91,7 @@ const offline: Partial<Entity> = {
   state: { value: { ...FULL }, status: "offline", at: 0 },
 };
 
-test("the detail says what the device is, its health, what it is known by and its firmware", () => {
+test("the detail says what the device is, its health, its address and its firmware", () => {
   show();
   expect(
     screen.getByText("Temperature, humidity and pressure sensor"),
@@ -110,8 +110,9 @@ test("the detail says what the device is, its health, what it is known by and it
     "IEEE address0x00158d0001a2b3c4",
     "Role in the networkEnd device",
     "Power sourceBattery",
-    "Reported asLUMI · lumi.weather",
   ]);
+  // The model by its name and description, never its id.
+  expect(screen.queryByText(/lumi\.weather/)).toBeNull();
   const firmware = screen.getByRole("list", { name: "Firmware" });
   expect(within(firmware).getByText("3000-0001 · 20191205")).toBeTruthy();
   expect(within(firmware).getByText("Update available")).toBeTruthy();

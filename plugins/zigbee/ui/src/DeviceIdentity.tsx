@@ -45,8 +45,9 @@ export function KindTile({
   );
 }
 
+// Never the model id the device reports ("lumi.weather"): an identifier, not a name (U24).
 export function modelOf(info: DeviceInfo, t: Translate): string {
-  return info.model ?? info.model_id ?? t("device.unknownModel");
+  return info.model ?? t("device.unknownModel");
 }
 
 export function vendorOf(info: DeviceInfo): string | null {
@@ -184,9 +185,6 @@ export function AboutSection({
         </List>
       </Section>
     );
-  const zigbeeId = [info.manufacturer, info.model_id]
-    .filter((part) => part != null)
-    .join(" · ");
   return (
     <Section title={t("device.about")}>
       <List label={t("device.about")}>
@@ -223,9 +221,6 @@ export function AboutSection({
             label={t("device.power")}
             value={powerSourceWord(info.power_source, t)}
           />
-        )}
-        {zigbeeId !== "" && (
-          <FactRow label={t("device.zigbeeId")} value={zigbeeId} />
         )}
       </List>
     </Section>

@@ -63,7 +63,6 @@ export function RemoteDetail({ entity }: { entity: Entity }) {
               <ListRow
                 key={action}
                 title={actionName(action, t)}
-                meta={<span className="font-mono">{action}</span>}
                 actions={
                   v.last?.action === action && (
                     <Badge variant="secondary">{t("remote.lastBadge")}</Badge>

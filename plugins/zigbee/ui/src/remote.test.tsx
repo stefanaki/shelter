@@ -113,16 +113,16 @@ test("the battery shows from three cells wide", () => {
   });
 });
 
-test("the detail lists what it sends, by name and by Zigbee2MQTT's word, the last marked", () => {
+test("the detail lists what it sends, by name only, the last marked", () => {
   show(DIMMER, "detail");
   const list = screen.getByRole("list", { name: "What it sends" });
   const rows = within(list).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual([
-    "On presson_press",
-    "On releaseon_press_release",
-    "Up holdup_hold",
-    "Up hold releasedup_hold_releaseLast",
-    "Off pressoff_press",
+    "On press",
+    "On release",
+    "Up hold",
+    "Up hold releasedLast",
+    "Off press",
   ]);
   expect(screen.getByText("82%")).toBeTruthy();
 });
@@ -171,9 +171,8 @@ const NAMED = [
 
 test("an action reads as a phrase; a side or a word the catalog lacks reads as it can", () => {
   show({ actions: NAMED }, "detail");
-  expect(NAMED.map((action) => screen.getAllByText(action).length > 0)).toEqual(
-    NAMED.map(() => true),
-  );
+  // Never the raw word (U24).
+  for (const action of NAMED) expect(screen.queryByText(action)).toBeNull();
   for (const name of [
     "Single press",
     "Double press, left",

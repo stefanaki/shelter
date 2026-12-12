@@ -32,6 +32,8 @@ describe("an install code", () => {
       "It is printed on the device or its box, often as a QR code.",
     );
     expect(field().getAttribute("spellcheck")).toBe("false");
+    // An example, not a code that reads as already typed in.
+    expect(field().getAttribute("placeholder")).toMatch(/^e\.g\. Z:/);
   });
 
   it("is checked as the hub checks it once the person leaves the field, then as they type", async () => {

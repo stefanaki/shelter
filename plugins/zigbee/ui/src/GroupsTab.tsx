@@ -120,7 +120,10 @@ export function GroupsTab({
     );
   else
     list = (
-      <ul aria-label={t("groups.list")} className="grid gap-4 xl:grid-cols-2">
+      <ul
+        aria-label={t("groups.list")}
+        className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
+      >
         {groups.map((group) => (
           <GroupPanel
             key={group.id}
@@ -185,7 +188,7 @@ function Loading() {
     <div
       role="status"
       aria-label={t("groups.loading")}
-      className="grid gap-4 xl:grid-cols-2"
+      className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3"
     >
       {Array.from({ length: 2 }, (_, i) => (
         <Skeleton key={i} className="h-64 w-full rounded-xl" />
