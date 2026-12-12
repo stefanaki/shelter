@@ -713,7 +713,8 @@ class TestHome:
         nile = {"Name": "Death on the Nile", "Type": "Movie", "ProductionYear": 2022}
         server.latest = [
             nile | {"Id": "d1" * 16, "ProviderIds": {"Tmdb": "505026"}},
-            nile | {"Id": "d2" * 16, "ProviderIds": {"Tmdb": "505026"}},
+            # Jellyfin sends a provider it has no id from as null.
+            nile | {"Id": "d2" * 16, "ProviderIds": {"Imdb": None, "Tmdb": "505026"}},
             # The same title in another year is another film.
             nile | {"Id": "d3" * 16, "ProductionYear": 1978},
             nile | {"Id": "d4" * 16, "ProductionYear": 1978},

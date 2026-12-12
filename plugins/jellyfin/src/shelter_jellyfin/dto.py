@@ -31,7 +31,7 @@ class Item(Dto):
     name: str | None = None
     type: str = ""
     path: str | None = None
-    provider_ids: dict[str, str] = {}
+    provider_ids: dict[str, str | None] = {}
     collection_type: str | None = None
     image_tags: dict[str, str] = {}
     series_id: str | None = None
