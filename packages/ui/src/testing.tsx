@@ -14,7 +14,7 @@ import {
 } from "./host";
 import * as overlay from "./overlays";
 import type { CardSizes, EntityUi, PluginUi } from "./plugin-ui";
-import type { ChannelMessage, EventMessage, Locale, Role } from "./wire.gen";
+import type { ChannelMessage, Locale, Role } from "./wire.gen";
 
 // For a test that waits as a held button repeats, or lays out a graph as GraphView does.
 export { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "./components/shelter/repeat";
@@ -70,7 +70,6 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
     topic: string;
     listener: (message: ChannelMessage) => void;
   }[] = [];
-  const eventListeners = new Set<(event: EventMessage) => void>();
   const notices: string[] = [];
   const waitFor = (
     target: string,
@@ -157,10 +156,6 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
           if (at >= 0) watching.splice(at, 1);
         };
       },
-      watchEvents(listener) {
-        eventListeners.add(listener);
-        return () => void eventListeners.delete(listener);
-      },
     };
   });
   provideHost(store);
@@ -177,11 +172,6 @@ export function fakeHost(entities: Entity[] = [], opts: FakeHostOptions = {}) {
       )) {
         w.listener({ type: "channel", channel, topic, ...body });
       }
-    },
-    /** An event from the hub. */
-    emit(entity: string, event: string, data: Record<string, unknown> = {}) {
-      for (const listener of eventListeners)
-        listener({ type: "event", entity, event, data });
     },
     entity: (id: string) => store.getState().entities[id]!,
     /** A state update from the hub, which ends the entity's changes it has caught up with. */

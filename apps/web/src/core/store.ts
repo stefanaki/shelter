@@ -8,7 +8,6 @@ import {
   type Entity,
   type EntityOut,
   type EntityState,
-  type EventMessage,
   type HostState,
   type HubMessage,
   type Locale,
@@ -104,7 +103,6 @@ export function createHubStore(connection: () => HubSocket | null) {
   const topics = new TopicWatches(
     (message) => connection()?.send(message) ?? false,
   );
-  const eventListeners = new Set<(event: EventMessage) => void>();
   // What the hub sent, kept apart from the optimistic patches laid over it.
   let raw: Record<string, EntityOut> = {};
   let states: Record<string, EntityState> = {};
@@ -223,15 +221,6 @@ export function createHubStore(connection: () => HubSocket | null) {
             overlays = overlay.onState(overlays, message.id, message.value);
             set({ entities: redrawn([message.id]) });
             break;
-          case "event":
-            for (const listener of eventListeners) {
-              try {
-                listener(message);
-              } catch (err) {
-                console.error("event listener failed", err);
-              }
-            }
-            break;
           case "channel":
             if (
               message.channel === PAIRING_CHANNEL &&
@@ -321,11 +310,6 @@ export function createHubStore(connection: () => HubSocket | null) {
 
       watch: (channel, topic, listener) =>
         topics.watch(channel, topic, listener),
-
-      watchEvents(listener) {
-        eventListeners.add(listener);
-        return () => void eventListeners.delete(listener);
-      },
 
       setHidden: (hidden) => topics.setHidden(hidden),
 

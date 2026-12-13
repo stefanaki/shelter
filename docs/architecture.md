@@ -665,7 +665,8 @@ client → hub
   each `connection`, a `state` message follows for each of its entities that has a state.
 - An `event` names the event's type id as `event` (`demo.pressed`): `type` is the
   message's.
-- An `event` goes to every client that may see its entity.
+- An `event` goes to every client that may see its entity. The web shell has no use for
+  one yet and drops it; the UI SDK offers no event hook (no plugin UI needed one).
 - A guest sees a connection through an entity or a page for guests. Its `ui` lists only
   the pages for guests, and its `health` only the level: a problem names hosts and
   accounts.

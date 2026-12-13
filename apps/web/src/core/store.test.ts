@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ClientOut, EventMessage, Role } from "@shelter/sdk";
+import type { ClientOut, Role } from "@shelter/sdk";
 import {
   bundle,
   connection,
@@ -403,22 +403,6 @@ describe("hub store", () => {
     calls[0]?.reject();
     await expect(done).rejects.toThrow("nope");
     expect(store.getState().notices).toEqual([]);
-  });
-
-  test("events go to each watcher until it stops", () => {
-    const { store, send } = hub([thing("t.button")]);
-    const seen: EventMessage[] = [];
-    const stop = store.getState().watchEvents((event) => seen.push(event));
-    const pressed: EventMessage = {
-      type: "event",
-      entity: "t.button",
-      event: "demo.pressed",
-      data: { clicks: 2 },
-    };
-    send(pressed);
-    stop();
-    send(pressed);
-    expect(seen).toEqual([pressed]);
   });
 
   test("pending pairings come on the pairing channel", () => {

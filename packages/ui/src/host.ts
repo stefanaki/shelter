@@ -4,7 +4,6 @@ import type {
   ChannelMessage,
   ClientOut,
   EntityOut,
-  EventMessage,
   Locale,
   StateMessage,
 } from "./wire.gen";
@@ -71,8 +70,6 @@ export interface HostState {
     topic: string,
     listener: (message: ChannelMessage) => void,
   ): () => void;
-  /** Every event of an entity this client sees, until the returned function is called. */
-  watchEvents(listener: (event: EventMessage) => void): () => void;
 }
 
 export type HostStore = Pick<
