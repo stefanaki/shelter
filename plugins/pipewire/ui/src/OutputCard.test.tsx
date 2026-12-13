@@ -196,3 +196,33 @@ test("a player says which output its sound goes to", () => {
   render(<Where />);
   expect(screen.getByText("PC ▸ Speakers")).toBeTruthy();
 });
+
+test("an output is toned while the sound goes to it, and a Bluetooth one while connected", () => {
+  const tone = PipewireUi.entities["pipewire.output"].tone!;
+  const playing = tone(speakers);
+  expect(playing).not.toBeNull();
+  const chosen = tone(
+    output(SPEAKERS, "Speakers", {
+      active: true,
+      connected: true,
+      players: [],
+    }),
+  );
+  expect(chosen?.rgb).toEqual(playing?.rgb);
+  expect(chosen?.level).toBeLessThan(1);
+  const there = tone(headset);
+  expect(there).not.toBeNull();
+  expect(there?.rgb).not.toEqual(playing?.rgb);
+  expect(
+    tone(output(HEADSET, "Headset", { active: false, connected: false })),
+  ).toBeNull();
+  expect(
+    tone(
+      output(SPEAKERS, "Speakers", {
+        active: false,
+        connected: true,
+        connection: "wired",
+      }),
+    ),
+  ).toBeNull();
+});
