@@ -108,14 +108,15 @@
     --sidebar-ring: rgb(113 113 122);
     --success: rgb(21 128 61);
     --success-foreground: rgb(255 255 255);
-    /* Amber, not brick: apart from `destructive`'s red, at 4.5:1 for text. */
-    --warning: rgb(180 83 9);
+    /* Orange, not brick: about 20° of hue from `destructive`'s red and 25° from `on`'s
+       amber, at 4.5:1 for text. */
+    --warning: rgb(184 78 0);
     --warning-foreground: rgb(255 255 255);
     --info: rgb(29 78 216);
     --info-foreground: rgb(255 255 255);
     /* A deep amber at 3:1 on the card, the page and an accent row, its dark thumb at 5:1;
        lighter and yellower than `warning`, so the two stay apart. */
-    --on: rgb(196 116 0);
+    --on: rgb(182 120 0);
     --on-foreground: rgb(26 18 6);
     /* A status dot at 3:1, still lighter than `muted-foreground`. */
     --offline: rgb(130 130 140);

@@ -100,11 +100,11 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
   (`ring-[3px]`) is `ring-ring` whole on light and at 50% on dark: at 50% on white it came to
   2:1, where a focus indicator needs 3:1 (WCAG 1.4.11).
 - **Light scheme contrast.** Each light token is checked against the card (white), the page
-  and an accent row: `on` (a deep amber, rgb(196 116 0)) at 3:1, and its dark thumb at 5:1;
+  and an accent row: `on` (a deep amber, rgb(182 120 0)) at 3:1, and its dark thumb at 5:1;
   `input`, a control's edge and an unchecked switch's track, at 3:1, with a white thumb
   (`bg-card`, `shadow-sm`) at 3.5:1 on it; `offline` at 3:1 and lighter than
-  `muted-foreground`; `warning` an amber (rgb(180 83 9)) at 4.5:1 for text, apart from
-  `destructive`'s red and darker than `on`. Small words never take `on` (under 4.5:1): an
+  `muted-foreground`; `warning` an orange (rgb(184 78 0)) at 4.5:1 for text, at least 15° of OKLCH hue from
+  `destructive`'s red and 20° from `on`'s amber, and darker than `on`. Small words never take `on` (under 4.5:1): an
   activity's word is in the foreground and its glyph in amber. A chosen outline toggle is
   edged in the foreground (the accent fill alone is 1.1:1 beside the others). An overlay's
   scrim dims the page on both schemes (`bg-foreground/25` on light, `bg-background/80` on
