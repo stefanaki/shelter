@@ -300,6 +300,49 @@ async def test_a_connection_row_changes_its_settings_enabled_and_guests(db: Data
     )
 
 
+async def test_a_connection_row_keeps_the_name_its_owner_gave_it(db: Database) -> None:
+    rows = ConnectionRows(db, time.time)
+    await rows.add(StoredConnection("tapo_desk", "tapo", True, {}, {}, name="Office"))
+    await rows.add(StoredConnection("tapo", "tapo", True, {}, {}))
+
+    assert (await rows.get("tapo_desk"), await rows.get("tapo")) == (
+        StoredConnection("tapo_desk", "tapo", True, {}, {}, name="Office"),
+        StoredConnection("tapo", "tapo", True, {}, {}, name=None),
+    )
+    await rows.set_name("tapo_desk", None)
+    await rows.set_name("tapo", "Living room")
+
+    assert (await rows.get("tapo_desk"), await rows.get("tapo")) == (
+        StoredConnection("tapo_desk", "tapo", True, {}, {}, name=None),
+        StoredConnection("tapo", "tapo", True, {}, {}, name="Living room"),
+    )
+    with pytest.raises(NotFound, match="nowhere"):
+        await rows.set_name("nowhere", "Attic")
+
+
+# 0008 is where hubs that ran an earlier build stand.
+@pytest.mark.parametrize("revision", ["0007", "0008"])
+async def test_connections_stored_before_names_load_with_none(
+    tmp_path: Path, revision: str
+) -> None:
+    path = tmp_path / "shelter.db"
+    migrate_to(path, revision)
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute(
+            "INSERT INTO connections VALUES ('tapo_desk', 'tapo', 1, '{}', '{}', 1.0, 1.0)"
+        )
+        connection.commit()
+
+    db = await Database.open(path)
+    try:
+        # The hub names it as it did before: its plugin's name and the rest of its id.
+        assert await ConnectionRows(db, time.time).load() == {
+            "tapo_desk": StoredConnection("tapo_desk", "tapo", True, {}, {}, name=None)
+        }
+    finally:
+        await db.close()
+
+
 async def test_changing_a_missing_connection_row_is_not_found(db: Database) -> None:
     rows = ConnectionRows(db, time.time)
 

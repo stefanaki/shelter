@@ -35,6 +35,8 @@ class ConnectionRow(Base):
     guests: Mapped[dict[str, bool]] = mapped_column(JSON)
     created_at: Mapped[float] = mapped_column(Float)
     updated_at: Mapped[float] = mapped_column(Float)
+    # The name the owner gave it; None names it after its plugin and its id.
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class ConnectionKVRow(Base):

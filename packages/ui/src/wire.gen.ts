@@ -105,6 +105,11 @@ export type JsonReason = "any" | "unknown" | "failed";
 export type ClientsListArgs = Record<string, never>;
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "ConnectionName".
+ */
+export type ConnectionName = string;
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
  * via the `definition` "ConnectionsListArgs".
  */
 export type ConnectionsListArgs = Record<string, never>;
@@ -448,6 +453,8 @@ export interface ConnectionAdminOut {
    * Its plugin's UI bundle; null draws the shell's fallback.
    */
   ui: UiOut | null;
+  own_name: string | null;
+  default_name: string;
   enabled: boolean;
   settings: SettingsOut;
   guests: {
@@ -876,6 +883,10 @@ export interface HubOperations {
     args: ConnectionsRemoveArgs;
     result: null;
   };
+  "connections.rename": {
+    args: ConnectionsRenameArgs;
+    result: ConnectionAdminOut;
+  };
   "connections.set_enabled": {
     args: ConnectionsSetEnabledArgs;
     result: ConnectionAdminOut;
@@ -919,6 +930,7 @@ export interface ConnectionsAddArgs {
   };
   id?: string | null;
   enabled?: boolean;
+  name?: ConnectionName | null;
 }
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema
@@ -936,6 +948,14 @@ export interface ConnectionsChangeArgs {
  */
 export interface ConnectionsRemoveArgs {
   id: string;
+}
+/**
+ * This interface was referenced by `ShelterWire`'s JSON-Schema
+ * via the `definition` "ConnectionsRenameArgs".
+ */
+export interface ConnectionsRenameArgs {
+  id: string;
+  name: ConnectionName | null;
 }
 /**
  * This interface was referenced by `ShelterWire`'s JSON-Schema

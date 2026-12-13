@@ -168,6 +168,50 @@ async def test_an_owner_adds_changes_and_removes_a_connection(hub: SupervisedHub
         await admin(hub, "connections.set_enabled", id="locks", enabled=True)
 
 
+async def test_a_connection_is_named_after_its_plugin_and_the_rest_of_its_id(
+    hub: SupervisedHub,
+) -> None:
+    await admin(hub, "connections.add", plugin="notes", settings={}, id="notes_kitchen_2")
+
+    connections = await listed(hub)
+    assert (connections["notes"]["name"], connections["notes_kitchen_2"]["name"]) == (
+        "Notes",
+        "Notes · Kitchen 2",
+    )
+
+
+async def test_an_owner_names_a_connection_and_clears_its_name(hub: SupervisedHub) -> None:
+    added = ONE.validate_python(
+        await admin(
+            hub,
+            "connections.add",
+            plugin="notes",
+            settings={},
+            id="notes_2",
+            name="  Shopping lists ",
+        )
+    )
+    assert (added["name"], added["own_name"], added["default_name"]) == (
+        "Shopping lists",
+        "Shopping lists",
+        "Notes · 2",
+    )
+    await hub.until_status("notes_2", "running")
+
+    renamed = ONE.validate_python(await admin(hub, "connections.rename", id="notes", name="Diary"))
+    assert renamed["name"] == "Diary"
+    # Its running life goes on: a name is no setting.
+    assert hub.supervisor.running("notes") is not None
+    assert [p.names for p in hub.operations.catalog.plugins() if p.id == "notes"] == [
+        {"notes": "Diary", "notes_2": "Shopping lists"}
+    ]
+
+    cleared = ONE.validate_python(await admin(hub, "connections.rename", id="notes", name=" "))
+    assert (cleared["name"], cleared["own_name"]) == ("Notes", None)
+    with pytest.raises(NotFound, match="attic"):
+        await admin(hub, "connections.rename", id="attic", name="Attic")
+
+
 async def test_a_refused_change_says_what_is_wrong(hub: SupervisedHub) -> None:
     with pytest.raises(InvalidArguments, match="password"):
         await admin(hub, "connections.add", plugin="locks", settings={"user": "ann"})

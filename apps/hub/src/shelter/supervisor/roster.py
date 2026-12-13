@@ -14,12 +14,17 @@ class Roster:
         # Connection id -> plugin id, of every stored connection, in the order they were
         # added.
         self._plugins: dict[str, str] = {}
+        # Connection id -> its name as a person reads it.
+        self._names: dict[str, str] = {}
         self._supervised: dict[str, Supervised] = {}
 
     # `shelter.operations.Connections`.
 
     def plugins(self) -> Mapping[str, str]:
         return dict(self._plugins)
+
+    def names(self) -> Mapping[str, str]:
+        return dict(self._names)
 
     def active(self) -> list[str]:
         supervised = [self._supervised[c] for c in self._plugins if c in self._supervised]
@@ -36,11 +41,16 @@ class Roster:
     def plugin(self, connection: str) -> str | None:
         return self._plugins.get(connection)
 
-    def add(self, connection: str, plugin: str) -> None:
+    def add(self, connection: str, plugin: str, name: str) -> None:
         self._plugins[connection] = plugin
+        self._names[connection] = name
+
+    def rename(self, connection: str, name: str) -> None:
+        self._names[connection] = name
 
     def remove(self, connection: str) -> str:
         """Returns its plugin's id."""
+        self._names.pop(connection, None)
         return self._plugins.pop(connection)
 
     def supervised(self, connection: str) -> Supervised | None:

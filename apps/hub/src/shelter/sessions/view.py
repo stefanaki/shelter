@@ -1,8 +1,7 @@
 import asyncio
-from collections.abc import Sequence
 from typing import Protocol
 
-from shelter_core import NotFound, Plugin, Role
+from shelter_core import NotFound, Role
 
 from shelter.registry import Registry
 from shelter.supervisor import ConnectionInfo, Supervisor
@@ -31,12 +30,10 @@ class View:
     def __init__(
         self,
         *,
-        plugins: Sequence[Plugin],
         supervisor: Supervisor,
         registry: Registry,
         uis: Uis,
     ) -> None:
-        self._names = {plugin.id: plugin.name for plugin in plugins}
         self._supervisor = supervisor
         self._registry = registry
         self._uis = uis
@@ -109,7 +106,7 @@ class View:
         return ConnectionOut(
             id=info.id,
             plugin=info.plugin,
-            name=self._names.get(info.plugin, info.plugin),
+            name=info.name,
             status=info.status,
             # A problem names hosts and accounts; guests get the level only.
             health=health if role == "owner" else Health(level=health.level),

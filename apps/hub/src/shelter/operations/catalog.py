@@ -43,6 +43,11 @@ class Connections(Protocol):
         id."""
         ...
 
+    def names(self) -> Mapping[str, str]:
+        """Every connection the hub knows by id, named as a person reads it: the name its
+        owner gave it, else after its plugin and its id."""
+        ...
+
     def active(self) -> list[str]:
         """The connections that run, in the order they were added, then those that are
         starting, in the order they began to start."""
@@ -94,6 +99,7 @@ class OperationCatalog:
             if self._connections.running(connection) is not None
         }
         active = self._connections.active()
+        names = self._connections.names()
         return [
             PluginInfo(
                 plugin.id,
@@ -101,6 +107,7 @@ class OperationCatalog:
                 plugin.guidance,
                 plugin.id in running,
                 tuple(connection for connection in active if of.get(connection) == plugin.id),
+                {c: names.get(c, plugin.name) for c, owner in of.items() if owner == plugin.id},
             )
             for plugin in sorted(self._plugins.values(), key=lambda plugin: plugin.id)
         ]

@@ -320,8 +320,9 @@ An operation is a method of an entity or of a connection (V6).
   `catalog.plugins()` lists every installed plugin (`PluginInfo`: id, name, its
   `guidance` for the agent, `running`, whether one of its connections runs now, and
   `connections`, those that run now in the order they were added, then those that are
-  starting in the order they began to start); the agent's prompt carries the guidance of
-  the running ones.
+  starting in the order they began to start; and `names`, each of its connections, running
+  or not, as a person reads it, §5.1); the agent's prompt carries the guidance of the
+  running ones.
 - `catalog.form(op, caller=)` is the argument schema compiled into a `FormSpec` (core's
   form tree, which the SDK draws; the hub compiles it): an entity argument is a choice of
   the entities of its type the caller sees, and a `OneOf` argument a choice of the values
@@ -544,6 +545,12 @@ refused does not wait out its backoff.
 - A connection id matches `^[a-z][a-z0-9_]*$`, is unique and is no hub namespace (§5.3),
   since that is a hub operation's target. A new connection's id defaults to its plugin's,
   then `<plugin>_2`, `<plugin>_3`, …
+- A connection is named as a person reads it, never by its id: by the name its owner gave
+  it, stored in its row (`connections.add`'s `name`, `connections.rename`, which applies
+  at once and leaves it running; blank is none), else by its plugin's name and the rest of
+  its id after the plugin's (`tapo_desk`: "TP-Link Tapo · Desk"). That name is
+  `ConnectionOut.name` (§5.4) and `PluginInfo.names` for the plugins (§4.4).
+  `ConnectionAdminOut` adds `own_name` and `default_name`, the one it has without.
 - A settings change from a form replaces the stored settings, except a secret the form
   leaves out: clients never get secrets back, so that one keeps its stored value. The
   change stops the connection, stores the settings and starts it again. A
@@ -670,7 +677,8 @@ client → hub
 - A guest sees a connection through an entity or a page for guests. Its `ui` lists only
   the pages for guests, and its `health` only the level: a problem names hosts and
   accounts.
-- A connection on the wire is `{id, plugin, name, status, health, ui}`: `ui` is the
+- A connection on the wire is `{id, plugin, name, status, health, ui}`: `name` is the one
+  a person reads it by (§5.1), and `ui` is the
   bundle's `{entry, css, pages}` from its manifest (§8), each page `{id, title, icon,
   guests}`. Its setup operations are not on the socket, which guests read too: the owner's
   view of a connection in `connections.list` lists them as `setup: [{op, description}]`.
@@ -777,7 +785,8 @@ The schema's migrations are Alembic's and run when the hub starts. No plugin has
 (V9): migration 0007 drops the plugin tables that hubs before the store had, and fails
 while one still holds a row, so the hub does not start on such a database. Migration 0008
 adds `last_seen` to last states; no code reads it, but hubs that ran an earlier build
-applied it, so the history keeps it.
+applied it, so the history keeps it. Migration 0009 adds the owner's name of a
+connection, none for the rows before it, which are named as they were (§5.1).
 
 The hub runs as the systemd user service `shelter.service` (`shelter service install`),
 with `Restart=on-failure`; when the hub fails after it started, `shelter serve` exits with

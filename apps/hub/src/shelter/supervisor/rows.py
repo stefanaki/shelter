@@ -6,6 +6,7 @@ from pydantic import JsonValue, ValidationError
 from shelter_core import InvalidArguments, Plugin
 
 from shelter.db import StoredConnection
+from shelter.forms.labels import label_of
 from shelter.operations import HUB_NAMESPACES
 from shelter.supervisor.supervised import Supervised
 from shelter.validation import explain, issues
@@ -20,6 +21,9 @@ _ID_LENGTH = 64
 class ConnectionInfo:
     id: str
     plugin: str
+    # The name its owner gave it, if any; without, it is named after its plugin and its id.
+    own_name: str | None
+    default_name: str
     enabled: bool
     status: RunStatus
     # Why it is in `error`.
@@ -29,17 +33,49 @@ class ConnectionInfo:
     # Local entity id -> the owner's guest visibility override.
     guests: Mapping[str, bool] = field(default_factory=dict[str, bool])
 
+    @property
+    def name(self) -> str:
+        """As a person reads it."""
+        return self.own_name or self.default_name
 
-def listed(row: StoredConnection, installed: bool, supervised: Supervised | None) -> ConnectionInfo:
+
+def listed(
+    row: StoredConnection, plugin: Plugin | None, supervised: Supervised | None
+) -> ConnectionInfo:
+    """`plugin`: the installed plugin of the row, if it is."""
     status: RunStatus = "stopped"
     problem: str | None = None
-    if not installed:
-        status, problem = "error", f"plugin {row.plugin} is not installed"
+    if plugin is None:
+        status, problem = "error", "Its plugin is not installed"
     elif supervised is not None:
         status, problem = supervised.status, supervised.problem
+    plugin_name = row.plugin if plugin is None else plugin.name
     return ConnectionInfo(
-        row.id, row.plugin, row.enabled, status, problem, row.settings, row.guests
+        row.id,
+        row.plugin,
+        row.name,
+        default_name(row.id, row.plugin, plugin_name),
+        row.enabled,
+        status,
+        problem,
+        row.settings,
+        row.guests,
     )
+
+
+def default_name(connection: str, plugin: str, plugin_name: str) -> str:
+    """A connection without a name its owner gave, as a person reads it, never by its id:
+    its plugin's name and, when the owner named its id apart, the rest of it ("TP-Link Tapo
+    · Desk" for `tapo_desk`)."""
+    rest = connection.removeprefix(f"{plugin}_")
+    if rest in ("", plugin):
+        return plugin_name
+    return f"{plugin_name} · {label_of(rest)}"
+
+
+def own_name(name: str | None) -> str | None:
+    """A name as the owner typed it, as stored: blank is none."""
+    return (name or "").strip() or None
 
 
 def new_row(
@@ -49,12 +85,13 @@ def new_row(
     *,
     connection: str | None,
     enabled: bool,
+    name: str | None = None,
 ) -> StoredConnection:
     """A row with valid settings, under `connection` or a suggested id."""
     connection = connection or suggest_id(plugin.id, taken)
     check_id(connection, taken)
     stored = validated(plugin, connection, settings)
-    return StoredConnection(connection, plugin.id, enabled, stored, {})
+    return StoredConnection(connection, plugin.id, enabled, stored, {}, own_name(name))
 
 
 def check_id(connection: str, taken: Collection[str]) -> None:

@@ -73,13 +73,16 @@ class PluginInfo:
     """An installed plugin. `running`: one of its connections runs now. `connections`: those
     that run now, in the order they were added, then those that are starting, in the order
     they began to start. So a plugin that makes sense only once starts only as the first of
-    them, and refuses in `start()` otherwise."""
+    them, and refuses in `start()` otherwise. `names`: each of its connections the hub keeps,
+    running or not, by id, as a person reads it: the name its owner gave it, else its
+    plugin's name and the rest of its id ("TP-Link Tapo · Desk")."""
 
     id: str
     name: str
     guidance: str
     running: bool
     connections: tuple[str, ...]
+    names: Mapping[str, str]
 
 
 @dataclass(frozen=True, slots=True)

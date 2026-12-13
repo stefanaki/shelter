@@ -30,6 +30,9 @@ class SetupOut(_Out):
 class ConnectionAdminOut(ConnectionOut):
     """What an owner manages of a connection."""
 
+    # The name its owner gave it, and the one it has without (`name` is the one it has).
+    own_name: str | None
+    default_name: str
     enabled: bool
     settings: SettingsOut
     # Local entity id -> the owner's guest visibility override.

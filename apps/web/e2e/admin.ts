@@ -49,6 +49,8 @@ function admin(
     id,
     plugin: id.split("_")[0]!,
     name,
+    own_name: null,
+    default_name: name,
     status: "running",
     health: { level: "ok", problem: null },
     ui: null,
@@ -116,7 +118,8 @@ interface Admin {
 
 const HOME: Admin = {
   connections: [
-    admin("tapo_desk", "TP-Link Tapo", {
+    // As the hub names it: its plugin's name and the rest of its id.
+    admin("tapo_desk", "TP-Link Tapo · Desk", {
       settings: {
         values: { hosts: ["10.0.0.31", "10.0.0.32"], poll_seconds: 15 },
         secrets_set: ["username", "password"],
@@ -262,11 +265,24 @@ function answerHubOperation(
           "invalid_arguments",
           `plugin ${String(args.plugin)} is not installed`,
         );
+      const own = typeof args.name === "string" ? args.name : null;
       return ok(
-        admin(id || added.id, added.name, {
+        admin(id || added.id, own ?? added.name, {
+          own_name: own,
+          default_name: added.name,
           settings: { values: settingsOf(args.settings), secrets_set: [] },
         }),
       );
+    }
+    case "connections.rename": {
+      if (connection === undefined)
+        return fail("not_found", `no connection ${id}`);
+      const own = typeof args.name === "string" ? args.name : null;
+      return ok({
+        ...connection,
+        name: own ?? connection.default_name,
+        own_name: own,
+      });
     }
     case "connections.change":
       if (connection === undefined)

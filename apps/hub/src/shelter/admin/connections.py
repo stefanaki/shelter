@@ -1,7 +1,8 @@
 import asyncio
 from collections.abc import Mapping
+from typing import Annotated
 
-from pydantic import JsonValue
+from pydantic import Field, JsonValue
 from shelter_core import InvalidArguments, NotFound, Plugin, action, query
 from shelter_core.forms import SuggestRequest
 
@@ -20,6 +21,9 @@ from shelter.supervisor.rows import keep_secrets
 
 # Changing a connection waits for it to stop.
 _CHANGE_TIMEOUT = 30.0
+
+# The `connections.name` column.
+type ConnectionName = Annotated[str, Field(max_length=100)]
 
 
 def public_settings(plugin: Plugin | None, stored: Mapping[str, JsonValue]) -> SettingsOut:
@@ -89,16 +93,33 @@ class ConnectionOps:
             draft = keep_secrets(installed, info.settings, settings)
         return await suggestions(installed, source, SuggestRequest(tuple(path), draft))
 
-    @action("Add a connection of a plugin and start it.", agent=False, timeout=_CHANGE_TIMEOUT)
+    @action(
+        "Add a connection of a plugin and start it. `name`: what people read it as; by "
+        "default its plugin's name and the rest of its id.",
+        agent=False,
+        timeout=_CHANGE_TIMEOUT,
+    )
     async def add(
         self,
         plugin: str,
         settings: dict[str, JsonValue],
         id: str | None = None,
         enabled: bool = True,
+        name: ConnectionName | None = None,
     ) -> ConnectionAdminOut:
-        added = await self._supervisor.add(plugin, settings, connection=id, enabled=enabled)
+        added = await self._supervisor.add(
+            plugin, settings, connection=id, enabled=enabled, name=name
+        )
         return await self._admin(await self._supervisor.get(added))
+
+    @action(
+        "Name a connection as people read it; null or blank names it after its plugin and "
+        "its id again. It keeps running.",
+        agent=False,
+    )
+    async def rename(self, id: str, name: ConnectionName | None) -> ConnectionAdminOut:
+        await self._supervisor.rename(id, name)
+        return await self._admin(await self._supervisor.get(id))
 
     @action(
         "Replace a connection's settings and restart it. A secret left out keeps its value.",
@@ -146,6 +167,8 @@ class ConnectionOps:
         out = await self._view.connection(info)
         return ConnectionAdminOut(
             **out.model_dump(),
+            own_name=info.own_name,
+            default_name=info.default_name,
             enabled=info.enabled,
             settings=public_settings(plugin, info.settings),
             guests=dict(info.guests),

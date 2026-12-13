@@ -304,7 +304,7 @@ async def test_a_connection_of_a_plugin_no_longer_installed_is_in_error(tmp_path
 
     async with supervising(tmp_path, [HELLO]) as hub:
         info = await hub.supervisor.get("gone")
-        assert (info.status, info.problem) == ("error", "plugin vanished is not installed")
+        assert (info.status, info.problem) == ("error", "Its plugin is not installed")
 
 
 async def test_unknown_connections_are_not_found(tmp_path: Path) -> None:

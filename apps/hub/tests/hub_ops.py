@@ -8,7 +8,6 @@ from supervision import SupervisedHub
 
 def add_hub_operations(hub: SupervisedHub, pairing: Pairing | None = None) -> None:
     view = View(
-        plugins=hub.supervisor.installed(),
         supervisor=hub.supervisor,
         registry=hub.registry,
         uis=hub.uis,

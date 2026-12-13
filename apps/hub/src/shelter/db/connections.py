@@ -18,6 +18,8 @@ class StoredConnection:
     settings: dict[str, JsonValue]
     # Local entity id -> the owner's guest visibility override.
     guests: dict[str, bool]
+    # The name the owner gave it; None names it after its plugin and its id.
+    name: str | None = None
 
 
 class ConnectionRows:
@@ -47,6 +49,7 @@ class ConnectionRows:
                     enabled=connection.enabled,
                     settings=connection.settings,
                     guests=connection.guests,
+                    name=connection.name,
                     created_at=now,
                     updated_at=now,
                 )
@@ -60,6 +63,9 @@ class ConnectionRows:
 
     async def set_guests(self, connection: str, guests: dict[str, bool]) -> None:
         await self._update(connection, guests=guests)
+
+    async def set_name(self, connection: str, name: str | None) -> None:
+        await self._update(connection, name=name)
 
     async def remove(self, connection: str) -> None:
         async with self._db.writing() as session:
@@ -86,4 +92,4 @@ class ConnectionRows:
 
 
 def _stored(row: ConnectionRow) -> StoredConnection:
-    return StoredConnection(row.id, row.plugin, row.enabled, row.settings, row.guests)
+    return StoredConnection(row.id, row.plugin, row.enabled, row.settings, row.guests, row.name)

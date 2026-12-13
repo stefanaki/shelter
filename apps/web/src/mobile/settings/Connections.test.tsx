@@ -68,6 +68,8 @@ const conn = (
   id,
   plugin: "tapo",
   name: "TP-Link Tapo",
+  own_name: null,
+  default_name: "TP-Link Tapo",
   status: "running",
   health: { level: "ok", problem: null },
   ui: null,

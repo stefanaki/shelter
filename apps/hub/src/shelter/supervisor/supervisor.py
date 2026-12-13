@@ -26,6 +26,7 @@ from shelter.supervisor.rows import (
     keep_secrets,
     listed,
     new_row,
+    own_name,
     validated,
 )
 from shelter.supervisor.sweeps import delete_data, stop_processes, sweep_leftovers
@@ -155,18 +156,21 @@ class Supervisor:
         *,
         connection: str | None = None,
         enabled: bool = True,
+        name: str | None = None,
     ) -> str:
         """Store a connection of `plugin` and start it. The id defaults to the plugin's,
-        then `<plugin>_2`, `<plugin>_3`, … Returns the id."""
+        then `<plugin>_2`, `<plugin>_3`, … `name` is the owner's, if any. Returns the id."""
         async with self._lock:
             self._check_running()
             installed = self._plugins.get(plugin)
             if installed is None:
                 raise InvalidArguments(f"plugin {plugin!r} is not installed")
             taken = (await self._rows.load()).keys()
-            row = new_row(installed, settings, taken, connection=connection, enabled=enabled)
+            row = new_row(
+                installed, settings, taken, connection=connection, enabled=enabled, name=name
+            )
             await self._rows.add(row)
-            self._roster.add(row.id, plugin)
+            self._roster.add(row.id, plugin, self._info(row).name)
             if enabled:
                 self._attempts.start(row.id, installed, row.settings)
             self._changed(row.id)
@@ -231,6 +235,16 @@ class Supervisor:
             self._registry.override_guests(connection, overrides)
             self._changed(connection)
 
+    async def rename(self, connection: str, name: str | None) -> None:
+        """The owner's name for a connection; None (or blank) names it after its plugin and
+        its id again. It applies at once and leaves the connection running."""
+        async with self._lock:
+            self._check_running()
+            await self._row(connection)
+            await self._rows.set_name(connection, own_name(name))
+            self._roster.rename(connection, self._info(await self._row(connection)).name)
+            self._changed(connection)
+
     async def remove(self, connection: str) -> None:
         """Stop a connection and forget it: its row, store, states, entities and process data."""
         async with self._lock:
@@ -248,7 +262,7 @@ class Supervisor:
 
     async def _load(self) -> None:
         for row in (await self._rows.load()).values():
-            self._roster.add(row.id, row.plugin)
+            self._roster.add(row.id, row.plugin, self._info(row).name)
             self._registry.override_guests(row.id, row.guests)
             plugin = self._plugins.get(row.plugin)
             if plugin is None:
@@ -297,7 +311,7 @@ class Supervisor:
             log.exception("connection %s: reading its health failed", connection)
 
     def _info(self, row: StoredConnection) -> ConnectionInfo:
-        return listed(row, row.plugin in self._plugins, self._roster.supervised(row.id))
+        return listed(row, self._plugins.get(row.plugin), self._roster.supervised(row.id))
 
     def _supervised_ids(self) -> set[str]:
         return {supervised.id for supervised in self._roster.every_supervised()}

@@ -57,7 +57,7 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
         assert states["notes.shopping"]["status"] == "live"
 
 
-async def test_a_second_connection_of_a_plugin_carries_the_plugin_s_name(
+async def test_a_connection_is_named_as_a_person_reads_it_and_as_its_owner_renames_it(
     running: Running,
 ) -> None:
     added = await running.hub.supervisor.add("notes", {})
@@ -65,7 +65,11 @@ async def test_a_second_connection_of_a_plugin_carries_the_plugin_s_name(
     ws, sync, _ = await synced(running)
     async with ws:
         names = {c["id"]: c["name"] for c in sync["connections"]}
-        assert names == {"notes": "Notes", added: "Notes"}
+        assert names == {"notes": "Notes", added: "Notes · 2"}
+
+        await running.hub.supervisor.rename(added, "Shopping")
+        renamed = (await receive_until(ws, "connection", id=added))[-1]
+        assert renamed["connection"]["name"] == "Shopping"
 
 
 async def test_hello_names_the_client_the_hub_version_and_its_locale(tmp_path: Path) -> None:

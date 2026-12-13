@@ -67,7 +67,6 @@ class Hub:
         self.uis = built.uis
         self.proxies = built.proxies
         view = View(
-            plugins=plugins,
             supervisor=self.supervisor,
             registry=self.registry,
             uis=self.uis,

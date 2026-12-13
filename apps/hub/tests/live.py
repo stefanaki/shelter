@@ -180,7 +180,6 @@ def assemble(
     locale: Locale = "en",
 ) -> Sessions:
     view = View(
-        plugins=plugins,
         supervisor=hub.supervisor,
         registry=hub.registry,
         uis=hub.uis,

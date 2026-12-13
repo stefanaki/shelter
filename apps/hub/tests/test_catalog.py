@@ -102,8 +102,22 @@ class TestPlugins:
 
             for catalog in (hub.operations.catalog, home.hub.catalog):
                 assert catalog.plugins() == [
-                    PluginInfo("hello", "Hello", "Lamps dim.", running=True, connections=("home",)),
-                    PluginInfo("other", "Other", "", running=False, connections=("tower",)),
+                    PluginInfo(
+                        "hello",
+                        "Hello",
+                        "Lamps dim.",
+                        running=True,
+                        connections=("home",),
+                        names={"home": "Hello · Home"},
+                    ),
+                    PluginInfo(
+                        "other",
+                        "Other",
+                        "",
+                        running=False,
+                        connections=("tower",),
+                        names={"tower": "Other · Tower"},
+                    ),
                 ]
 
     async def test_a_plugin_lists_the_connections_that_run_or_start_running_ones_first(
