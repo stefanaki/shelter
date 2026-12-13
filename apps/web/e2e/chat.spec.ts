@@ -141,6 +141,13 @@ test("a long run with a wide table and a code block stays in its column", async 
   expect(
     await shown.evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
   ).toBe(true);
+  // The dashboard's rule: capped at its cells, its body scrolls past them.
+  await expect(shown.locator('[data-scroll="card"]')).toBeVisible();
+  expect(
+    await page
+      .locator('[data-shown-card="fixture.desk"]')
+      .evaluate((el) => getComputedStyle(el).maxHeight),
+  ).not.toBe("none");
   await checkScreen(page, "chat-long");
 
   await page.getByRole("button", { name: "state · k8s.alerts" }).click();

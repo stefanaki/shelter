@@ -121,10 +121,14 @@ These stop the drift and the stray scrollbars.
   pointer pages it with its back and forward buttons, a finger swipes it, and an end with
   more past it fades out. Flex and grid children that hold
   text get `min-w-0`; long text truncates or wraps, never pushes.
-- **A card scrolls only inside its body.** A card's body is sized for its cell; content
-  taller than that scrolls vertically inside the frame (the header stays), never sideways.
-  The body is a column at least the cell's height, so content can fill it (`VideoView`'s
-  `fill`). The full controls still belong in the detail view.
+- **A card fills its cell, and scrolls only inside its body.** A card is its cell's
+  height whatever it shows, so a card turning on or off leaves no hole in the grid. Content
+  taller than the cell scrolls vertically inside the card's body (the header stays), never
+  sideways, on every pointer and width: a wheel over it, or a finger's swipe on a phone,
+  scrolls the body until its end, then the page. A card the agent shows in an answer (§7.1
+  of the architecture) is the same frame, capped at its default size's cells, so it follows
+  the same rule. The body is a column at least the cell's height, so content can fill it
+  (`VideoView`'s `fill`). The full controls still belong in the detail view.
 - **Widths come from `Page` (U25).** Each view of the main column is a `Page` of one of
   three widths: `prose` (42rem: a form, an editor, a confirmation, a page that is not
   there), `content` (80rem: lists, tables, ops pages: Settings, Cluster, Zigbee's Devices,

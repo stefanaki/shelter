@@ -17,6 +17,24 @@ async function place(page: Page, entity: string) {
   return { x: b.x - grid.x, y: b.y - grid.y, w: b.width, h: b.height };
 }
 
+/** A finger moved `up` px up from (x, y), in steps, as touch events. */
+async function swipe(page: Page, x: number, y: number, up: number) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (let i = 1; i <= 10; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: y - (up * i) / 10 }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+}
+
 async function drag(
   page: Page,
   from: { x: number; y: number },
@@ -112,7 +130,7 @@ test("on the phone, cards are added, moved and resized, and stay after a reload"
 
 test("a card taller than its cell scrolls inside its body, not the page", async ({
   page,
-}) => {
+}, info) => {
   // A lamp with every control, narrow: its effects wrap past the cell.
   const narrow = { entity: "fixture.desk_max", x: 0, y: 0, w: 2, h: 4 };
   const stored = {
@@ -136,8 +154,14 @@ test("a card taller than its cell scrolls inside its body, not the page", async 
     '[data-scroll="main"] > [data-radix-scroll-area-viewport]',
   );
   const mainBefore = await main.evaluate((e) => e.scrollTop);
-  await body.hover();
-  await page.mouse.wheel(0, 200);
+  const at = (await body.boundingBox())!;
+  if (info.project.name.startsWith("phone")) {
+    // A finger's swipe up the body's edge, clear of its sliders: as a phone scrolls.
+    await swipe(page, at.x + 8, at.y + at.height - 10, 150);
+  } else {
+    await body.hover();
+    await page.mouse.wheel(0, 200);
+  }
   await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
   expect(await main.evaluate((e) => e.scrollTop)).toBe(mainBefore);
 });
