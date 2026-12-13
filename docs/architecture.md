@@ -785,9 +785,10 @@ runner.
 The schema's migrations are Alembic's and run when the hub starts. No plugin has a table
 (V9): migration 0007 drops the plugin tables that hubs before the store had, and fails
 while one still holds a row, so the hub does not start on such a database. Migration 0008
-adds `last_seen` to last states; no code reads it, but hubs that ran an earlier build
-applied it, so the history keeps it. Migration 0009 adds the owner's name of a
-connection, none for the rows before it, which are named as they were (§5.1).
+adds `last_seen` to last states and 0010 drops it again: no code reads it, but hubs that
+ran an earlier build applied 0008, so the history keeps it. Migration 0009 adds the
+owner's name of a connection, none for the rows before it, which are named as they were
+(§5.1).
 
 The hub runs as the systemd user service `shelter.service` (`shelter service install`),
 with `Restart=on-failure`; when the hub fails after it started, `shelter serve` exits with

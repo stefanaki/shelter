@@ -59,9 +59,6 @@ class LastStateRow(Base):
     guests: Mapped[bool] = mapped_column(Boolean)
     value: Mapped[dict[str, JsonValue]] = mapped_column(JSON)
     at: Mapped[float] = mapped_column(Float)
-    # Unread: migration 0008 added it on hubs that ran an earlier build, and history keeps
-    # that migration so those databases still upgrade.
-    last_seen: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
 class ClientRow(Base):
