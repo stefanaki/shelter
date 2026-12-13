@@ -94,7 +94,7 @@ export function modelLine(
   return info ? modelAndMaker(info, t) : null;
 }
 
-/** A group by what it is and how many it holds, never its Zigbee ID (U24). */
+/** A group by what it is and how many it holds, never its Zigbee ID, an identifier. */
 export function groupLine(group: Entity, t: Translate): string {
   const count = stateOf<GroupState>(group)?.members.length ?? 0;
   return [

@@ -7,7 +7,7 @@ import { useT } from "./i18n";
 export const PlayerContext = createContext<string | null>(null);
 
 /** Plays an item on the chosen player, from where it was left unless `resume` is false.
- * With no player chosen, it says to choose one: a click never goes unanswered (U23). */
+ * With no player chosen, it says to choose one, so a click never goes unanswered. */
 export function usePlay(): (item: MediaItem, resume?: boolean) => void {
   const t = useT();
   const player = useContext(PlayerContext);

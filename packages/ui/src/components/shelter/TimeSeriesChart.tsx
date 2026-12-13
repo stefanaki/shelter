@@ -64,7 +64,7 @@ type Row = Record<string, number | null>;
 function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
   const locale = useLocale();
   const t = useSdkT();
-  // The summed rest is a word of the SDK's, not the hub's key (U24).
+  // The summed rest is a word of the SDK's: the hub's key is an identifier, not a word.
   const nameOf = (s: Series) => (s.name === OTHER ? t("chart.other") : s.name);
   const config: ChartConfig = Object.fromEntries(
     data.series.map((s, i) => [

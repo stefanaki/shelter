@@ -35,7 +35,7 @@ function isKind<K extends QueryData["kind"]>(
 
 /** The query's state with its data checked against `kind`: `useQuery` passes on the result
  * as the hub sent it. A result of another kind is a failure, and `mismatch` says what came
- * for the console: a person reads only that the card can't draw it (U24). */
+ * for the console: a person reads only that the card can't draw it, not the kinds' ids. */
 function ofKind<K extends QueryData["kind"]>(
   query: QueryState<unknown>,
   kind: K,

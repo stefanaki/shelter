@@ -171,7 +171,7 @@ const NAMED = [
 
 test("an action reads as a phrase; a side or a word the catalog lacks reads as it can", () => {
   show({ actions: NAMED }, "detail");
-  // Never the raw word (U24).
+  // Never Z2M's raw word, an identifier.
   for (const action of NAMED) expect(screen.queryByText(action)).toBeNull();
   for (const name of [
     "Single press",

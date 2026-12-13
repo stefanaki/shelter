@@ -149,7 +149,6 @@ function Launchers({
 }) {
   const t = useT();
   const tv = useTv(entity);
-  // Many apps are a select (Choices past six), so every one of them is in it.
   const apps = appList(v);
   const inputs = (v.inputs ?? []).filter(
     (i) => i.connected || i.id === v.input,

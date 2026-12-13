@@ -45,7 +45,7 @@ export function KindTile({
   );
 }
 
-// Never the model id the device reports ("lumi.weather"): an identifier, not a name (U24).
+// Never the model id the device reports ("lumi.weather"): an identifier, not a name.
 export function modelOf(info: DeviceInfo, t: Translate): string {
   return info.model ?? t("device.unknownModel");
 }
