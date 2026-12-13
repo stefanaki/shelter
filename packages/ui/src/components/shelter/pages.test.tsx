@@ -5,6 +5,8 @@ import { Table, TableHeader, TableRow } from "../ui/table";
 import { DataHead } from "./DataTable";
 import { Markdown } from "./Markdown";
 import { Page } from "./Page";
+import { fakeHost } from "../../testing";
+import { ErrorState } from "./states";
 import { Stat } from "./values";
 
 describe("Page", () => {
@@ -20,6 +22,24 @@ describe("Page", () => {
     expect(classes).toContain(cap);
     // One cap: a page is never two widths.
     expect(classes.filter((c) => c.startsWith("max-w-"))).toEqual([cap]);
+  });
+});
+
+describe("ErrorState", () => {
+  it("asks again on Try again, and offers it only with onRetry", () => {
+    fakeHost();
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <ErrorState message="Jellyfin did not answer" onRetry={onRetry} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+
+    rerender(<ErrorState message="Jellyfin did not answer" />);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Jellyfin did not answer",
+    );
   });
 });
 

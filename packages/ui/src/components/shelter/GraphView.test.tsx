@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeHost, fakeScreen } from "../../testing";
 import {
@@ -157,6 +163,49 @@ describe("GraphView", () => {
         "translate(182px, 16px) scale(0.85)",
       ),
     );
+  });
+
+  it("stays where the person zoomed it as nodes come, until Fit fits it again", async () => {
+    wideScreen();
+    const viewport = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>(".react-flow__viewport")!.style
+        .transform;
+    const { container, rerender } = render(<Mesh />);
+    // React Flow starts at no zoom, then fits.
+    await waitFor(() =>
+      expect(viewport(container)).not.toBe("translate(0px) scale(1)"),
+    );
+    const fitted = viewport(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    await waitFor(() => expect(viewport(container)).not.toBe(fitted));
+    const zoomed = viewport(container);
+
+    // A node comes: the view the person chose stays.
+    rerender(<Mesh nodes={[...NODES, node("fan")]} />);
+    await waitFor(() => expect(wrapper("Node fan")).toBeTruthy());
+    // Time for a fit to land, were one asked for.
+    await act(() => new Promise((done) => setTimeout(done, 100)));
+    expect(viewport(container)).toBe(zoomed);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fit to the screen" }));
+    await waitFor(() => expect(viewport(container)).not.toBe(zoomed));
+  });
+
+  it("fits again as nodes come while nobody has moved it", async () => {
+    wideScreen();
+    const viewport = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>(".react-flow__viewport")!.style
+        .transform;
+    const wide = [node("hub", 600), node("plug", 600), node("lamp", 600)];
+    const { container, rerender } = render(<Mesh nodes={[node("hub")]} />);
+    await waitFor(() =>
+      expect(viewport(container)).not.toBe("translate(0px) scale(1)"),
+    );
+    const one = viewport(container);
+
+    rerender(<Mesh nodes={wide} />);
+    await waitFor(() => expect(viewport(container)).not.toBe(one));
   });
 
   it("shows no facts on a phone, where they would cover the view", () => {
