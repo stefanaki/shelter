@@ -354,12 +354,16 @@ test("motion on a card an alarm tones keeps the scheme's own on colour", async (
   );
   await card.scrollIntoViewIfNeeded();
   await expect(card).toHaveAttribute("data-tone", "alarm");
-  // The motion reading's name and value both say "Motion": the value is the last.
+  // A reading's glyph sits beside its name, the first of its words; its value's word stays
+  // in the foreground, where amber would read under 4.5:1 on light.
   const colourOf = (text: string) =>
     card
       .getByText(text, { exact: true })
-      .last()
-      .evaluate((element) => getComputedStyle(element).color);
+      .first()
+      .evaluate(
+        (element) =>
+          getComputedStyle(element.parentElement!.querySelector("svg")!).color,
+      );
   const schemeOn = await page.evaluate(() => {
     const probe = document.createElement("span");
     probe.style.color = "var(--on)";
