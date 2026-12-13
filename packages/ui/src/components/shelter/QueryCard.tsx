@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from "react";
+import { useContext, useEffect, useRef, type ReactNode } from "react";
 import { useSdkT } from "../../i18n";
 import type { QueryState } from "../../query";
 import type { SeriesData, TableData } from "../../wire.gen";
 import { Card } from "../ui/card";
+import { HeadingLevel, headingFor } from "./Page";
 import { ErrorState, LoadingState } from "./states";
 
 type QueryData = SeriesData | TableData;
@@ -66,9 +67,13 @@ export function QueryCard<K extends QueryData["kind"]>({
     kind,
     t("query.wrongKind"),
   );
+  const Heading = headingFor(useContext(HeadingLevel));
+  // Named by its title when it is words; logged once for each mismatch, not each render.
+  const label = useRef("A query card");
+  label.current = typeof title === "string" ? title : "A query card";
   useEffect(() => {
-    if (mismatch) console.error(`${String(title)}: ${mismatch}`);
-  }, [mismatch, title]);
+    if (mismatch) console.error(`${label.current}: ${mismatch}`);
+  }, [mismatch]);
   let body: ReactNode;
   if (loading) body = <LoadingState />;
   else if (data === null)
@@ -83,7 +88,7 @@ export function QueryCard<K extends QueryData["kind"]>({
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4">
       <div className="flex min-w-0 items-baseline justify-between gap-2">
-        <h3 className="truncate text-sm font-medium">{title}</h3>
+        <Heading className="truncate text-sm font-medium">{title}</Heading>
         {/* The last good data stays on screen while a later call fails. */}
         {data !== null && error ? (
           <span className="shrink-0 text-xs text-muted-foreground">

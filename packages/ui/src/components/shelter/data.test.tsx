@@ -178,13 +178,18 @@ describe("a query's data", () => {
   it("of another kind is an error in words, and what came goes to the console", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const host = fakeHost();
-    render(<Cpu />);
+    const { rerender } = render(<Cpu />);
     await act(async () => host.calls[0]!.resolve(TABLE));
     expect(
       within(screen.getByRole("alert")).getByText("It got data it can't show"),
     ).toBeTruthy();
     expect(screen.queryByText(/expected/)).toBeNull();
-    expect(logged).toHaveBeenCalledWith("CPU: expected series data, got table");
+    // Headed a level under where it sits: here, a page's own level.
+    expect(screen.getByRole("heading", { name: "CPU" }).tagName).toBe("H2");
+    rerender(<Cpu />);
+    expect(logged).toHaveBeenCalledExactlyOnceWith(
+      "CPU: expected series data, got table",
+    );
   });
 
   it("is an error when the reply is not data", async () => {

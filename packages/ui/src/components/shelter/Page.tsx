@@ -114,7 +114,14 @@ export function PageHeader({
   );
 }
 
-const HEADINGS = ["h2", "h3", "h4", "h5", "h6"] as const;
+/** The heading element for `level`, held between h2 (under the shell's h1) and h6. */
+export function headingFor(level: number): "h2" | "h3" | "h4" | "h5" | "h6" {
+  if (level <= 2) return "h2";
+  if (level === 3) return "h3";
+  if (level === 4) return "h4";
+  if (level === 5) return "h5";
+  return "h6";
+}
 
 /** A titled part of a page or a detail view, its heading a level under the one it is in
  * (`HeadingLevel`). */
@@ -128,7 +135,7 @@ export function Section({
   children?: ReactNode;
 }) {
   const level = useContext(HeadingLevel);
-  const Heading = HEADINGS[Math.min(Math.max(level, 2), 6) - 2] ?? "h6";
+  const Heading = headingFor(level);
   return (
     <section className="flex min-w-0 flex-col gap-3">
       {title || actions ? (
