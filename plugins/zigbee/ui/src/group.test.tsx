@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { CardSizes } from "@shelter/sdk";
+import { powerTone, type CardSizes } from "@shelter/sdk";
 import {
   Card,
   Detail,
@@ -119,14 +119,13 @@ test("a group with no members says so and has no controls", () => {
   expect(screen.queryByRole("switch")).toBeNull();
 });
 
-test("a group of lights that is on is toned; a group of switches is not", () => {
+test("a group of lights that is on is toned; a group of switches warm while on", () => {
   const tone = ZigbeeUi.entities["zigbee.group"].tone!;
   expect(tone(entity(GROUP, "zigbee.group", { ...LIGHTS }))?.level).toBe(0.4);
-  expect(
-    tone(
-      entity(GROUP, "zigbee.group", { kind: "switch", on: true, members: [] }),
-    ),
-  ).toBeNull();
+  const switches = (on: boolean) =>
+    tone(entity(GROUP, "zigbee.group", { kind: "switch", on, members: [] }));
+  expect(switches(true)).toEqual(powerTone());
+  expect(switches(false)).toBeNull();
 });
 
 test("brightness, white and colour go to the group, shown at once", () => {

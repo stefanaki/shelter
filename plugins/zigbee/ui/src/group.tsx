@@ -3,6 +3,7 @@ import {
   ListRow,
   Section,
   Stack,
+  powerTone,
   stateOf,
   Text,
   useEntities,
@@ -119,6 +120,7 @@ function Member({ id }: { id: string }) {
 export function groupTone(entity: Entity): Tone | null {
   const v = stateOf<GroupState>(entity);
   if (!v?.kind) return null;
-  if (v.kind === "switch") return null;
+  // A group has no meter of its own: its switches read warm at full, as an unmetered one.
+  if (v.kind === "switch") return v.on === true ? powerTone() : null;
   return lightTone({ ...v, dims: true, colour: false });
 }
