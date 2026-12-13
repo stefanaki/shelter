@@ -210,6 +210,10 @@ async def test_an_owner_names_a_connection_and_clears_its_name(hub: SupervisedHu
     assert (cleared["name"], cleared["own_name"]) == ("Notes", None)
     with pytest.raises(NotFound, match="attic"):
         await admin(hub, "connections.rename", id="attic", name="Attic")
+    with pytest.raises(InvalidArguments) as long:
+        await admin(hub, "connections.rename", id="notes", name="x" * 101)
+    assert [issue.loc for issue in long.value.issues] == [("name",)]
+    assert (await listed(hub))["notes"]["name"] == "Notes"
 
 
 async def test_a_refused_change_says_what_is_wrong(hub: SupervisedHub) -> None:

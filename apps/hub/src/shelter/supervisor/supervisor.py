@@ -2,6 +2,7 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
+from dataclasses import replace
 
 from pydantic import JsonValue
 from shelter_core import (
@@ -240,9 +241,9 @@ class Supervisor:
         its id again. It applies at once and leaves the connection running."""
         async with self._lock:
             self._check_running()
-            await self._row(connection)
-            await self._rows.set_name(connection, own_name(name))
-            self._roster.rename(connection, self._info(await self._row(connection)).name)
+            row = replace(await self._row(connection), name=own_name(name))
+            await self._rows.set_name(connection, row.name)
+            self._roster.rename(connection, self._info(row).name)
             self._changed(connection)
 
     async def remove(self, connection: str) -> None:
