@@ -10,6 +10,8 @@ import {
   type IconTone,
   type IconType,
   type TableData,
+  type Tone,
+  signalTone,
 } from "@shelter/sdk";
 import {
   InfoIcon,
@@ -43,6 +45,16 @@ const OTHER: Severity = { key: "alerts.info", icon: InfoIcon, tone: "info" };
 const SUMMARY_FROM_W = 4;
 
 const severityOf = (a: Alert): Severity => SEVERITY.get(a.severity) ?? OTHER;
+
+/** An alarm while a critical alert fires, a warning while only warnings do; info alone, or
+ * none, no tone. */
+export function alertsTone(entity: Entity): Tone | null {
+  const tones = new Set(
+    (stateOf<AlertsState>(entity)?.alerts ?? []).map((a) => severityOf(a).tone),
+  );
+  if (tones.has("destructive")) return signalTone("alarm");
+  return tones.has("warning") ? signalTone("warning") : null;
+}
 
 function since(seconds: number, now: number, t: Translate): string {
   const mins = Math.max(0, Math.floor((now / 1000 - seconds) / 60));

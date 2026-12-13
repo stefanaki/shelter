@@ -1,4 +1,4 @@
-import type { SeriesData, TableData } from "@shelter/sdk";
+import { signalTone, type SeriesData, type TableData } from "@shelter/sdk";
 import { render, screen, within } from "@testing-library/react";
 import {
   Card,
@@ -229,4 +229,21 @@ test("a narrow alerts card leaves the summaries to wider sizes", () => {
   expect(screen.getByText("NodeDown")).toBeTruthy();
   expect(screen.getByText("Critical")).toBeTruthy();
   expect(screen.queryByText("A node is gone.")).toBeNull();
+});
+
+test("the alerts card signals an alarm on a critical alert, a warning on a warning only", () => {
+  const tone = K8sUi.entities["k8s.alerts"].tone;
+  const firing = (...severities: string[]) =>
+    entity("k8s.alerts", "k8s.alerts", {
+      alerts: severities.map((severity, i) => ({
+        ...ALERTS.alerts[0]!,
+        id: `a${i}`,
+        severity,
+      })),
+    });
+  expect(tone(alerts("k8s.alerts"))).toEqual(signalTone("alarm"));
+  expect(tone(firing("warning", "error"))).toEqual(signalTone("alarm"));
+  expect(tone(firing("warning", "info"))).toEqual(signalTone("warning"));
+  expect(tone(firing("info"))).toBeNull();
+  expect(tone(firing())).toBeNull();
 });

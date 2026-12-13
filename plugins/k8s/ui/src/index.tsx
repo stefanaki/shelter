@@ -1,6 +1,6 @@
 import { Page, type PluginUi } from "@shelter/sdk";
 import { GaugeIcon, WarningIcon } from "@phosphor-icons/react";
-import { AlertsCard } from "./AlertsCard";
+import { AlertsCard, alertsTone } from "./AlertsCard";
 import { ClusterPage } from "./ClusterPage";
 import { SensorCard } from "./SensorCard";
 
@@ -14,6 +14,7 @@ export default {
     "k8s.alerts": {
       sizes: { min: [3, 2], default: [4, 3], max: [8, 6] },
       icon: () => WarningIcon,
+      tone: alertsTone,
       card: AlertsCard,
     },
   },
