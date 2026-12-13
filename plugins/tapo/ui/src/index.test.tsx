@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { CardSizes, Entity, EntityUi } from "@shelter/sdk";
 import { hexTone, kelvinTone, LIGHT_COLOURS } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
@@ -207,10 +207,12 @@ test("an off light's brightness is grey, not amber: amber means on", () => {
   expect(fill()).toBe("on");
 });
 
-test("many effects are a select, not a wall of chips", () => {
+test("many effects are chips that wrap, never a select", () => {
   show({ effects: ["A", "B", "C", "D", "E", "F", "G"] });
-  expect(screen.getByRole("combobox", { name: "Effect" })).toBeTruthy();
-  expect(screen.queryByRole("radio", { name: "A" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "Effect" })).toBeNull();
+  const effects = screen.getByRole("radiogroup", { name: "Effect" });
+  // With "No effect" first.
+  expect(within(effects).getAllByRole("radio")).toHaveLength(8);
 });
 
 test("an entity without a state draws nothing", () => {

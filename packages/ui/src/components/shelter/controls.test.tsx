@@ -77,9 +77,9 @@ describe("a light's colours and whites", () => {
 });
 
 describe("many choices", () => {
-  it("are a select", async () => {
+  it("are chips that wrap, never a select", () => {
     fakeHost([LAMP]);
-    const effects = ["none", "a", "b", "c", "d", "e", "f"];
+    const effects = ["none", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
     const sent: string[] = [];
     render(
       <Choices
@@ -89,12 +89,11 @@ describe("many choices", () => {
         onSelect={(effect) => sent.push(effect)}
       />,
     );
-    expect(screen.queryAllByRole("radio")).toHaveLength(0);
-    const select = screen.getByRole("combobox", { name: "Effect" });
-    expect(select.textContent).toBe("NONE");
-
-    fireEvent.click(select);
-    fireEvent.click(await screen.findByRole("option", { name: "C" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const group = screen.getByRole("radiogroup", { name: "Effect" });
+    expect(group.className).toContain("flex-wrap");
+    expect(screen.getAllByRole("radio")).toHaveLength(effects.length);
+    fireEvent.click(screen.getByRole("radio", { name: "C" }));
     expect(sent).toEqual(["c"]);
   });
 });

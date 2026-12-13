@@ -19,7 +19,7 @@ import {
   type WidgetProps,
 } from "../draft";
 import { initial, slotSchema } from "../slot";
-import { keyOf, optionKey, SELECT } from "./choice";
+import { CHIPS, keyOf, optionKey } from "./choice";
 import { Combobox } from "./combobox";
 import { ItemsWidget } from "./items";
 import { rangeText } from "./limits";
@@ -94,7 +94,7 @@ export const listKind: Kind<ListNode, ListDraft> = {
     const shape = listShape(node);
     if (shape === "items") return "group";
     return shape === "checks" &&
-      (node.item as ChoiceNode).options.length <= SELECT
+      (node.item as ChoiceNode).options.length <= CHIPS
       ? "group"
       : "field";
   },
@@ -264,7 +264,7 @@ function Checks({
     );
     onChange(item.options.map((o) => keyOf(o.value)).filter((k) => on.has(k)));
   };
-  if (item.options.length > SELECT) {
+  if (item.options.length > CHIPS) {
     const options = item.options.map((o) => ({
       key: keyOf(o.value),
       label: o.label,

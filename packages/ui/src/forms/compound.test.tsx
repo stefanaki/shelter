@@ -189,7 +189,7 @@ describe("SchemaForm unions", () => {
     await refused("Not a number");
   });
 
-  it("draws more than 4 variants as a Select", () => {
+  it("draws any number of variants as chips, never a Select", () => {
     const five = union(
       ["a", "b", "c", "d", "e"].map(
         (name): [string, ReturnType<typeof object>] => [
@@ -199,7 +199,8 @@ describe("SchemaForm unions", () => {
       ),
     );
     draw(spec([slot("pick", five)]), { pick: { c: "x" } });
-    expect(screen.getByRole("combobox").textContent).toBe("C");
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(picked("pick")).toBe("C");
     expect(input("c").value).toBe("x");
   });
 

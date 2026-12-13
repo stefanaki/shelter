@@ -1,11 +1,3 @@
-import { useSdkT } from "../../i18n";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { FOCUS_RING } from "../../lib/utils";
 
@@ -28,9 +20,6 @@ interface Common {
   onSelect(id: string): void;
   disabled?: boolean;
 }
-
-/** More single choices than this are a Select: a wall of chips reads as noise (D15). */
-export const MAX_CHIPS = 6;
 
 type ChoicesProps = Common &
   (
@@ -58,18 +47,6 @@ export function Choices({
     disabled,
     className: "flex-wrap justify-start",
   } as const;
-  if (!pick.multiple && choices.length > MAX_CHIPS)
-    return (
-      <ChoiceSelect
-        label={label}
-        labelledBy={labelledBy}
-        describedBy={describedBy}
-        choices={choices}
-        selected={pick.selected}
-        disabled={disabled}
-        onSelect={onSelect}
-      />
-    );
   const items = choices.map((choice) => (
     <Item
       key={choice.id}
@@ -114,44 +91,5 @@ function Item({
     >
       <span className="truncate">{choice.label}</span>
     </ToggleGroupItem>
-  );
-}
-
-function ChoiceSelect({
-  label,
-  labelledBy,
-  describedBy,
-  choices,
-  selected,
-  disabled,
-  onSelect,
-}: Omit<Common, "onSelect"> & {
-  selected: string | null;
-  onSelect(id: string): void;
-}) {
-  const t = useSdkT();
-  return (
-    // An empty value shows the placeholder: Radix keeps "" for no selection.
-    <Select value={selected ?? ""} onValueChange={onSelect} disabled={disabled}>
-      <SelectTrigger
-        aria-label={labelledBy ? undefined : label}
-        aria-labelledby={labelledBy}
-        aria-describedby={describedBy}
-        className="w-full min-w-0"
-      >
-        <SelectValue placeholder={t("form.choose")} />
-      </SelectTrigger>
-      <SelectContent>
-        {choices.map((choice) => (
-          <SelectItem
-            key={choice.id}
-            value={choice.id}
-            aria-label={choice.name}
-          >
-            {choice.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }

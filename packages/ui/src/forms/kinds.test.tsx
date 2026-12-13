@@ -224,12 +224,15 @@ describe("SchemaForm choices", () => {
     expect(await save()).toEqual({ mode: "eco", fan: null });
   });
 
-  it("draws 5 to 15 options as a Select", async () => {
+  it("draws up to 15 options as chips that wrap, never a Select", async () => {
     draw(spec([slot("room", choice(["hall", "den", "lab", "bath", "loft"]))]));
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "room" }), {
-      key: "Enter",
-    });
-    fireEvent.click(await screen.findByRole("option", { name: "LAB" }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "room" })).getByRole(
+        "radio",
+        { name: "LAB" },
+      ),
+    );
     expect(await save()).toEqual({ room: "lab" });
   });
 

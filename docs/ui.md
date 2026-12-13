@@ -191,7 +191,7 @@ Compositions in `shelter/`:
 | `Text` | Text by role: `title`, `body`, `muted`, `meta`, `value`, `hero` (a card's hero value, §4), `mono`; `truncate`; `as` for the element (`p`, `span`, `h2`, `h3`, `div`) |
 | `IconButton` | Button `size="icon"` with a Phosphor icon (`IconType`), a Tooltip and an `aria-label` (U11); `repeat` keeps clicking while held. The tooltip shows on hover and on the keyboard's focus, not on a focus that follows a click (a dialog that opens on its first button, or gives the focus back on close) |
 | `Icon` | A Phosphor icon shown as content (a weather condition), at `sm` to `xl`; its tone is `default`, `muted` or a status (`info`, `warning`, `destructive`) |
-| `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label; `labelledBy` and `describedBy` tie the group to a visible label and help (a form field). More than six single choices (a light's twenty effects, a TV's apps) are a Select showing the chosen one, not a wall of chips (D15); picking the chosen one again sends nothing, as a Select reports only a change. |
+| `Choices` | One of a few named choices (an effect, a connection), or with `multiple` any of them (an automation's days): ToggleGroup items that wrap; a choice's `name` is read out in place of a short label; `labelledBy` and `describedBy` tie the group to a visible label and help (a form field). However many there are (a light's twenty effects, a TV's apps), they are chips that wrap, every one in view and picked with one press, never a Select. |
 | `ResponsiveDialog` | Drawer below `md`, Dialog from `md`; one API. Either takes the keyboard's focus as it opens and holds it inside until it closes: the Dialog on its first control, the Drawer on the sheet itself, since a field would bring up a phone's keyboard (vaul leaves the focus behind the sheet, where Tab walked the hidden page). The title and the `footer` stay in place; the body scrolls between them, in a `ScrollRegion` on the Dialog. The Dialog keeps 2rem from the screen's edges. `size`: `fit` (the default) takes the content's height; `fixed` keeps one size whatever it holds (46rem by 42rem on the Dialog, 80% of the screen's height on the Drawer), for content that loads or changes while it shows. `initialFocus` names what takes the focus on open, which may be a link: Radix passes links over. When `scrollKey` changes, the body scrolls back to its top (a sheet that steps to another item). `back` (a callback) goes back one step inside the content (a form's nested screen): a back button before the title, which takes the focus when `scrollKey` changes (before the content's effects, so a step's content may place the focus and the scroll itself: a `Place`, a `DetailLink` come back to), and Escape goes back instead of closing, also while a tooltip in the dialog shows. `backWaits` (a reason, while a call on its way holds the step) keeps Back in place but `aria-disabled`, so it keeps a focus it has, describes it with the reason, and Escape does nothing. `useDialogEscape(onEscape)` gives Escape to the content while `onEscape` is not null (a field edited in place cancels the edit), before `back` and closing; the last to take it gets it |
 | `FormDialog` | The `ResponsiveDialog` around a `SchemaForm`, `size="fixed"`: the form gives it each screen's title and way back and puts Save and Cancel in its footer (§8.5). `useNestedScreen()` tells the caller's own inputs beside the form that a nested screen shows |
 | `ScrollRegion` | A vertical `ScrollArea` that keeps its width: a thin scrollbar on hover, not the browser's. A card's body, the main column, the catalog and a dialog's body scroll in one |
@@ -624,8 +624,8 @@ desktop / tablet (md and up)                 phone
   into the input, and free text stays. Without `suggest` the field is a plain input. A number
   has its unit inside the input and its range under it. A boolean is a switch at the right of
   its row; `bool | None` is Default, None, On or Off (Default alone when null is the default;
-  None alone without a default). A choice is a toggle group up to 4 options, a Select up to 15
-  and a searchable Combobox above, with None for a nullable one unless null is its default; it
+  None alone without a default). A choice is wrapping chips (`Choices`) up to 15 options, never
+  a Select, and a searchable Combobox above, where chips would fill the screen, with None for a nullable one unless null is its default; it
   sends the option's value with its type. A list of text or numbers is a chips input (Enter, a
   comma or leaving the input adds one); a list of choices is a checkbox group, or a multi-select
   Combobox above 15 options; the browser checks each item, the number of items and, for a set,
@@ -649,8 +649,8 @@ desktop / tablet (md and up)                 phone
   named by its label or its place ("Item 1"). A union of plain values (text, numbers, choices,
   consts) is one input, with a text member's suggestions, whose text each member tries in
   declared order; a stored value that its text does not give back ("80" for `int | str`) opens
-  as JSON. Any other union is a toggle
-  group of its variants (a Select above 4) under its legend, then the picked variant in place:
+  as JSON. Any other union is wrapping
+  chips of its variants, however many, under its legend, then the picked variant in place:
   a model's help and fields, or a field. Each variant keeps its draft while another is picked.
   A stored value picks its variant by its tag. Without a tag, an object picks the model that
   has its required keys, whose consts match it and that lacks the fewest of its keys, the first

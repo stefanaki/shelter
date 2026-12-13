@@ -1,19 +1,13 @@
 import { z } from "zod";
 import type { Choice, ChoiceNode, JsonValue } from "../../wire.gen";
 import { Choices } from "../../components/shelter/Choices";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../components/ui/select";
 import { useForms } from "../context";
 import { refuse, type Kind, type WidgetProps } from "../draft";
 import { Combobox } from "./combobox";
 
-export const TOGGLES = 4;
-export const SELECT = 15;
+/** Up to this many options are chips that wrap, never a Select: each in view, picked with
+ * one press. Past it a list is too long to read as chips, and is searched in a Combobox. */
+export const CHIPS = 15;
 // No option's key: an option's value is a string, number or boolean.
 const NONE = "null";
 
@@ -33,7 +27,7 @@ export function optionOf(node: ChoiceNode, key: string): Choice | undefined {
 }
 
 export const choiceKind: Kind<ChoiceNode, string> = {
-  layout: (node) => (node.options.length <= TOGGLES ? "group" : "field"),
+  layout: (node) => (node.options.length <= CHIPS ? "group" : "field"),
   draft: (node, value) => optionKey(node, value),
   blank: () => "",
   isBlank: (draft) => draft === "",
@@ -64,7 +58,7 @@ function ChoiceWidget({
     key: keyOf(o.value),
     label: o.label,
   }));
-  if (options.length <= TOGGLES) {
+  if (options.length <= CHIPS) {
     const choices = [
       ...options.map((o) => ({ id: o.key, label: o.label })),
       ...(none ? [{ id: NONE, label: t("form.none") }] : []),
@@ -78,31 +72,6 @@ function ChoiceWidget({
         selected={state === "null" ? (none ? NONE : null) : draft || null}
         onSelect={(key) => onChange(key === NONE ? "" : key)}
       />
-    );
-  }
-  if (options.length <= SELECT) {
-    return (
-      <Select
-        value={state === "null" && none ? NONE : draft}
-        onValueChange={(key) => onChange(key === NONE ? "" : key)}
-      >
-        <SelectTrigger
-          id={id}
-          className="w-full"
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-        >
-          <SelectValue placeholder={t("form.choose")} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((o) => (
-            <SelectItem key={o.key} value={o.key}>
-              {o.label}
-            </SelectItem>
-          ))}
-          {none ? <SelectItem value={NONE}>{t("form.none")}</SelectItem> : null}
-        </SelectContent>
-      </Select>
     );
   }
   return (

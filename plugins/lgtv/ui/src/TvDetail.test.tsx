@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import {
   Detail,
   entity,
@@ -152,18 +152,20 @@ test("an app opens, Shelter listed first", () => {
   });
 });
 
-test("many apps are a select that holds them all, Shelter first", () => {
+test("many apps are chips that wrap, all of them, Shelter first", () => {
   const apps = Array.from({ length: 14 }, (_, i) => ({
     id: `app${i}`,
     name: `App ${i}`,
   }));
   show({ apps: [...apps, { id: "org.shelter.tv", name: "Shelter" }] });
-  expect(screen.queryByRole("radio", { name: "App 13" })).toBeNull();
-  fireEvent.click(screen.getByRole("combobox", { name: "Apps" }));
-  const options = screen.getAllByRole("option").map((o) => o.textContent);
-  expect(options).toHaveLength(15);
-  expect(options[0]).toBe("Shelter");
-  fireEvent.click(screen.getByRole("option", { name: "App 13" }));
+  expect(screen.queryByRole("combobox", { name: "Apps" })).toBeNull();
+  const group = screen.getByRole("radiogroup", { name: "Apps" });
+  const chips = within(group)
+    .getAllByRole("radio")
+    .map((o) => o.textContent);
+  expect(chips).toHaveLength(15);
+  expect(chips[0]).toBe("Shelter");
+  fireEvent.click(screen.getByRole("radio", { name: "App 13" }));
   expect(sent.at(-1)).toEqual({
     target: "lgtv.tv",
     op: "media.tv.open",

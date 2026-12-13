@@ -15,13 +15,6 @@ import type {
 import { Choices } from "../../components/shelter/Choices";
 import { FieldError } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../components/ui/select";
 import { useForms } from "../context";
 import {
   kindOf,
@@ -41,7 +34,7 @@ import { Field, focusIn, useFocusOn } from "../field";
 import { Fields } from "../layout";
 import { SuggestInput } from "../suggest";
 import { fill, initial, keyOf, slotSchema, tagged } from "../slot";
-import { keyOf as optionKey, TOGGLES } from "./choice";
+import { keyOf as optionKey } from "./choice";
 import {
   isUnion,
   oneInput,
@@ -251,11 +244,9 @@ function Variants({
   node,
   draft,
   onChange,
-  id,
   label,
   labelId,
   describedBy,
-  invalid,
   inner,
 }: WidgetProps<UnionNode, UnionDraft>) {
   const pick = (key: string) => {
@@ -265,38 +256,17 @@ function Variants({
   const selected = String(draft.pick);
   return (
     <>
-      {node.variants.length <= TOGGLES ? (
-        <Choices
-          label={label}
-          labelledBy={labelId}
-          describedBy={describedBy}
-          choices={node.variants.map((v, i) => ({
-            id: String(i),
-            label: v.label,
-          }))}
-          selected={selected}
-          onSelect={pick}
-        />
-      ) : (
-        <Select value={selected} onValueChange={pick}>
-          <SelectTrigger
-            id={id}
-            className="w-full"
-            aria-labelledby={labelId}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {node.variants.map((v, i) => (
-              <SelectItem key={i} value={String(i)}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      <Choices
+        label={label}
+        labelledBy={labelId}
+        describedBy={describedBy}
+        choices={node.variants.map((v, i) => ({
+          id: String(i),
+          label: v.label,
+        }))}
+        selected={selected}
+        onSelect={pick}
+      />
       <Variant key={draft.pick} node={node} index={draft.pick} inner={inner} />
     </>
   );
