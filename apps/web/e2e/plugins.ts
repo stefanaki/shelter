@@ -50,6 +50,7 @@ function connection(id: string, name: string): ConnectionOut {
   return {
     id,
     plugin: id,
+    plugin_name: name,
     name,
     status: "running",
     health: { level: "ok", problem: null },

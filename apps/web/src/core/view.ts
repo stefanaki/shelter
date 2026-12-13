@@ -38,7 +38,8 @@ export function homeRows(
     else
       rows.set(connection.plugin, {
         plugin: connection.plugin,
-        name: connection.name,
+        // A group is its plugin's: its first connection's own name would title them all.
+        name: connection.plugin_name,
         entities: [...ids],
       });
   }

@@ -48,6 +48,7 @@ function admin(
   return {
     id,
     plugin: id.split("_")[0]!,
+    plugin_name: name.split(" · ")[0]!,
     name,
     own_name: null,
     default_name: name,

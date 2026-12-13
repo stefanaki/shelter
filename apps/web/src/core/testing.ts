@@ -46,6 +46,7 @@ export function connection(
   return {
     id,
     plugin: id.split("_")[0] ?? id,
+    plugin_name: id.split("_")[0] ?? id,
     name: id,
     status: "running",
     health: { level: "ok", problem: null },

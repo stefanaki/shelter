@@ -204,6 +204,13 @@ export interface SyncMessage {
 export interface ConnectionOut {
   id: string;
   plugin: string;
+  /**
+   * Its plugin's name, for what groups its connections
+   */
+  plugin_name: string;
+  /**
+   * As a person reads it: its owner's name for it, else its plugin's
+   */
   name: string;
   status: RunStatus;
   health: Health;
@@ -446,6 +453,13 @@ export interface PairCheckOut {
 export interface ConnectionAdminOut {
   id: string;
   plugin: string;
+  /**
+   * Its plugin's name, for what groups its connections
+   */
+  plugin_name: string;
+  /**
+   * As a person reads it: its owner's name for it, else its plugin's
+   */
   name: string;
   status: RunStatus;
   health: Health;

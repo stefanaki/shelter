@@ -123,6 +123,7 @@ export const SIZED: SizedFixture[] = [LAMP, TEMPERATURE].flatMap((base) =>
 export const FIXTURE_CONNECTION: ConnectionOut = {
   id: FIXTURE,
   plugin: FIXTURE,
+  plugin_name: "Fixture",
   name: "Fixture",
   status: "running",
   health: { level: "ok", problem: null },

@@ -21,6 +21,8 @@ _ID_LENGTH = 64
 class ConnectionInfo:
     id: str
     plugin: str
+    # Its plugin's name, or its id while it is not installed.
+    plugin_name: str
     # The name its owner gave it, if any; without, it is named after its plugin and its id.
     own_name: str | None
     default_name: str
@@ -53,6 +55,7 @@ def listed(
     return ConnectionInfo(
         row.id,
         row.plugin,
+        plugin_name,
         row.name,
         default_name(row.id, row.plugin, plugin_name),
         row.enabled,

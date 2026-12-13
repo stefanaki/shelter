@@ -106,6 +106,7 @@ class View:
         return ConnectionOut(
             id=info.id,
             plugin=info.plugin,
+            plugin_name=info.plugin_name,
             name=info.name,
             status=info.status,
             # A problem names hosts and accounts; guests get the level only.

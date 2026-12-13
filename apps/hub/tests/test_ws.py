@@ -40,6 +40,7 @@ async def test_an_owner_gets_hello_then_sync_of_every_connection_and_entity(
         assert notes == {
             "id": "notes",
             "plugin": "notes",
+            "plugin_name": "Notes",
             "name": "Notes",
             "status": "running",
             "health": {"level": "ok", "problem": None},

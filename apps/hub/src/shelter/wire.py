@@ -118,7 +118,10 @@ class UiOut(_Wire):
 class ConnectionOut(_Wire):
     id: str
     plugin: str
-    name: str
+    plugin_name: str = Field(description="Its plugin's name, for what groups its connections")
+    name: str = Field(
+        description="As a person reads it: its owner's name for it, else its plugin's"
+    )
     status: RunStatus
     health: Health
     ui: UiOut | None = Field(description="Its plugin's UI bundle; null draws the shell's fallback.")

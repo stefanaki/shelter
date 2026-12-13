@@ -16,11 +16,14 @@ const entities = Object.fromEntries(
 );
 const order = Object.keys(entities);
 
-test("home has a row per plugin, in the hub's connection order, entities in theirs", () => {
+test("home has a row per plugin, titled by the plugin, not its first connection's name", () => {
   const rows = homeRows(order, entities, [
-    connection("tapo_office", { name: "TP-Link Tapo" }),
+    connection("tapo_office", {
+      name: "Upstairs",
+      plugin_name: "TP-Link Tapo",
+    }),
     connection("weather"),
-    connection("tapo", { name: "TP-Link Tapo" }),
+    connection("tapo", { name: "TP-Link Tapo", plugin_name: "TP-Link Tapo" }),
     connection("k8s"),
   ]);
   expect(rows.map((r) => [r.plugin, r.name, r.entities])).toEqual([

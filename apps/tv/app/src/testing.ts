@@ -79,6 +79,7 @@ export function connectionOut(
   return {
     id,
     plugin,
+    plugin_name: plugin,
     name: id,
     status,
     health: { level: "ok", problem: null },

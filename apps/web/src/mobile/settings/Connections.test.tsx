@@ -67,6 +67,7 @@ const conn = (
 ): ConnectionAdminOut => ({
   id,
   plugin: "tapo",
+  plugin_name: "TP-Link Tapo",
   name: "TP-Link Tapo",
   own_name: null,
   default_name: "TP-Link Tapo",
