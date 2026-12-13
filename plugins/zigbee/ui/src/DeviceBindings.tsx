@@ -125,7 +125,7 @@ export function DeviceBindings({
   // The address is found in a device's state, so a device without one is not found either.
   if (!device || !state)
     return (
-      <div className="flex max-w-4xl min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4">
         {header}
         <EmptyState
           icon={QuestionIcon}
@@ -135,7 +135,7 @@ export function DeviceBindings({
       </div>
     );
   return (
-    <div className="flex max-w-4xl min-w-0 flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       {header}
       <Bindings
         connection={connection}
