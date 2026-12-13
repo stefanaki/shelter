@@ -85,6 +85,10 @@ export function useLocale(): Locale {
 const SDK_MESSAGES = {
   en: {
     "time.justNow": "just now",
+    "age.now": "now",
+    "age.minutes": "{n} min",
+    "age.hours": "{n} h",
+    "age.days": "{n} d",
     "colour.custom": "Custom colour",
     "colour.nth": "{name} {n}",
     "colour.red": "Red",
@@ -197,6 +201,10 @@ const SDK_MESSAGES = {
   },
   el: {
     "time.justNow": "μόλις τώρα",
+    "age.now": "τώρα",
+    "age.minutes": "{n} λεπ.",
+    "age.hours": "{n} ώρ.",
+    "age.days": "{n} ημ.",
     "colour.custom": "Άλλο χρώμα",
     "colour.nth": "{name} {n}",
     "colour.red": "Κόκκινο",
@@ -311,14 +319,15 @@ const SDK_MESSAGES = {
 
 export const useSdkT = defineMessages(SDK_MESSAGES);
 
-/** "just now", "5 minutes ago", "yesterday": how long ago `seconds` (epoch) was. */
+/** "just now", "5 minutes ago", "yesterday": how long ago `seconds` (epoch) was. A time
+ * ahead of this clock (a device's clock running fast) is "just now", never "in 33 days". */
 export function formatAgo(
   seconds: number,
   locale: Locale,
   now = Date.now(),
 ): string {
-  const since = Math.round(seconds - now / 1000);
-  const distance = Math.abs(since);
+  const since = Math.min(0, Math.round(seconds - now / 1000));
+  const distance = -since;
   if (distance < 60) return translator(SDK_MESSAGES, locale)("time.justNow");
   const relative = new Intl.RelativeTimeFormat(intlTag(locale), {
     numeric: "auto",
@@ -327,4 +336,19 @@ export function formatAgo(
   if (distance < 86400)
     return relative.format(Math.round(since / 3600), "hour");
   return relative.format(Math.round(since / 86400), "day");
+}
+
+/** "5 min", "3 h", "2 d": how long ago `seconds` (epoch) was, short, for a table's cell or a
+ * tile's hint; "now" under a minute and for a time ahead of this clock. */
+export function formatAge(
+  seconds: number,
+  locale: Locale,
+  now = Date.now(),
+): string {
+  const t = translator(SDK_MESSAGES, locale);
+  const age = Math.max(0, now / 1000 - seconds);
+  if (age < 60) return t("age.now");
+  if (age < 3600) return t("age.minutes", { n: Math.floor(age / 60) });
+  if (age < 86400) return t("age.hours", { n: Math.floor(age / 3600) });
+  return t("age.days", { n: Math.floor(age / 86400) });
 }

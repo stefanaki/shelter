@@ -52,6 +52,7 @@ export { CallFailed } from "./errors";
 export { ApiFailure, http } from "./http";
 export {
   defineMessages,
+  formatAge,
   formatAgo,
   formatNumber,
   intlTag,

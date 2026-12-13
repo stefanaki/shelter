@@ -340,7 +340,10 @@ export default {
   (owner or guest), null before the shell knows it.
 - **Times.** `useNow(everyMs)` gives the time, renewed on each boundary of `everyMs`, so
   a "5 minutes ago" moves on; `formatAgo(seconds, locale)` says how long ago an epoch time
-  was ("just now", "5 minutes ago", "yesterday").
+  was ("just now", "5 minutes ago", "yesterday"), and `formatAge(seconds, locale)` the
+  same short, for a table's cell or a tile's hint ("now", "5 min", "3 h", "2 d"; "τώρα",
+  "5 λεπ.", "3 ώρ.", "2 ημ."). Neither ever says a time is ahead: a device's clock that runs
+  fast reads "just now" (or "now"), never "in 33 days".
 - **Routes.** `routeUrl(connection, path, params)` is the URL of a connection's route
   (`/c/<connection>/<path>`), each segment encoded.
 - **Styling (U5).** A plugin UI arranges SDK components with `Stack`, `Inline` and `Grid`
