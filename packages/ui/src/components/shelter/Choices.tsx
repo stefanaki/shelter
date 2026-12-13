@@ -6,6 +6,8 @@ interface Choice {
   label: string;
   /** Read out in place of a short label ("Monday" for "Mon"). */
   name?: string;
+  /** Shown but not pickable (a router that is away). */
+  disabled?: boolean;
 }
 
 interface Common {
@@ -84,7 +86,7 @@ function Item({
     <ToggleGroupItem
       value={choice.id}
       aria-label={choice.name}
-      disabled={disabled}
+      disabled={disabled || choice.disabled}
       // Radix leaves out a press on the selected item; the caller hears every press.
       onClick={onSelect}
       className={FOCUS_RING}

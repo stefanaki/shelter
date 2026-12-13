@@ -96,4 +96,27 @@ describe("many choices", () => {
     fireEvent.click(screen.getByRole("radio", { name: "C" }));
     expect(sent).toEqual(["c"]);
   });
+
+  it("show a choice that cannot be picked, disabled", () => {
+    fakeHost([LAMP]);
+    render(
+      <Choices
+        label="Through"
+        choices={[
+          { id: "every", label: "Every router" },
+          { id: "hall", label: "Hall plug (away)", disabled: true },
+        ]}
+        selected="every"
+        onSelect={() => undefined}
+      />,
+    );
+    expect(
+      screen.getByRole<HTMLButtonElement>("radio", { name: "Hall plug (away)" })
+        .disabled,
+    ).toBe(true);
+    expect(
+      screen.getByRole<HTMLButtonElement>("radio", { name: "Every router" })
+        .disabled,
+    ).toBe(false);
+  });
 });
