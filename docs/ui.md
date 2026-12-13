@@ -23,7 +23,7 @@ UI contract for the web shell (`apps/web/`), `@shelter/sdk` (`packages/ui/`), an
 | U15 | **Geologica and JetBrains Mono**, self-hosted (Fontsource, variable). Both cover Greek, so one face sets a mixed Greek and Latin line, and Geologica has tabular figures for `tabular-nums`. `src/mobile/main.tsx` and the TV app's `main.tsx` import them. |
 | U16 | **Media plugins get a page each** (Spotify, Jellyfin) for browse, search, detail, queue and devices. Their cards stay compact. |
 | U18 | **Screenshot tests** with Playwright at phone and desktop sizes guard layout, spacing and scrollbars. The baselines are local to each checkout and are not committed. |
-| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| {signal, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1; or a signal, `alarm` or `warning` (a leak, a tampered sensor), which the theme draws in its own `destructive` or `warning` token so that it reads on each scheme and never as something that is on. `hexTone`, `kelvinTone` and `signalTone` make one. The card frame sets it as data (`data-tone`, empty for a colour and the signal's name for a signal; for a colour `--tone` and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`; `--tone-level`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]`, `[data-tone="alarm"]` and `[data-tone="warning"]` (§4). An offline entity has no tone. |
+| U19 | **Entity tone.** A plugin gives an entity a tone, `PluginUi.tone(entity) → {rgb, level?} \| {signal, level?} \| null`: the colour of what it is doing (a light's colour, a player that plays, fainter while it is paused) and how strongly, 0–1; or a signal, `alarm` or `warning` (a leak, a tampered sensor), which the theme draws in its own `destructive` or `warning` token so that it reads on each scheme and never as something that is on. `hexTone`, `kelvinTone`, `powerTone` and `signalTone` make one. A tone tints only a card: the dashboard's and the same frame in a chat answer. The detail dialog, the mini player, search, pages, sheets and lists draw no tone, since they show an entity among other things, not as a tile whose colour says its state at a glance; a page's status colours (a link's quality, a status dot or badge) encode data and are not a tone. A tone is given only where a state maps plainly to a colour; off, idle or not known gives none (§8.2 lists the cards that tint). The card frame sets it as data (`data-tone`, empty for a colour and the signal's name for a signal; for a colour `--tone` and the tone as it reads at 3:1 on each scheme's card, `--tone-on-dark` and `--tone-on-light`; `--tone-level`) and draws its border in it; the theme decides the rest, through properties on `[data-tone]`, `[data-tone="alarm"]` and `[data-tone="warning"]` (§4). An offline entity has no tone. |
 | U20 | **Primitives draw the contract; plugins draw their own concepts.** An SDK primitive draws what the media contract means for every source: art, titles, shelves, grids, tracks, players, places. A concept of one plugin (Jellyfin's watched marks, Spotify's saved state and its devices) is that plugin's component, which it puts into a primitive's slot (`MediaArt`'s `overlay`, `MediaHero`'s children). The SDK draws no plugin's concept, so no other plugin has to turn it off. |
 | U25 | **Three page widths.** `Page width="prose"` (42rem: forms, editors), `"content"` (80rem: lists, tables, ops pages), `"full"` (media, dashboard, maps). Every page names its width. Media shelves bleed to the main column's edge with a fade. |
 | U26 | **Cards fill their cells.** Each card declares its sizes and a default, and a card is its cell's height whatever it shows, so a card that turns on or off leaves no hole in the grid. A body taller than its card scrolls inside the frame, on a phone and a desktop alike: one rule for every card. Weather and now-playing are heroes (the forecast, or the artwork as background). |
@@ -387,14 +387,41 @@ export default {
 - **Icons.** A plugin imports `@phosphor-icons/react` and bundles the icons it uses; their type,
   `IconType`, comes from the SDK. Phosphor is not a shared module.
 - **Tone (U19).** `tone(entity)` gives `{rgb: [r, g, b], level?: 0–1}`, `{signal: "alarm" |
-  "warning", level?: 0–1}` or null. The SDK makes one with `hexTone(hex, level?)`,
-  `kelvinTone(kelvin, level?)` (a white light's colour from its temperature) and
-  `signalTone(signal, level?)` (the theme's `destructive` or `warning`); `@shelter/media` adds `playerTone(entity)` (one fixed colour
-  while a player plays or loads, at level 0.4 while it is paused, so pausing keeps the
-  card's colour; else null). Tapo gives a light that is on its colour, or its white, at its
-  brightness; Spotify and the screen give `playerTone`; a Zigbee sensor gives
-  `signalTone("alarm")` while an alarm is on (a leak, smoke) and `signalTone("warning", 0.6)`
-  while a warning is (tamper), and a siren `signalTone("alarm")` while it sounds.
+  "warning", level?: 0–1}` or null; only the card frame reads it. The SDK makes one with
+  `hexTone(hex, level?)`, `kelvinTone(kelvin, level?)` (a white light's colour from its
+  temperature), `powerTone(watts?)` (a switched outlet that is on: the dark scheme's `on`
+  amber, at 0.3 drawing nothing up to full at 2 kW on a log scale, full when its draw is not
+  known) and `signalTone(signal, level?)` (the theme's `destructive` or `warning`);
+  `@shelter/media` adds `playerTone(entity)` (one fixed violet while a player plays or loads,
+  at level 0.4 while it is paused, so pausing keeps the card's colour; else null) and
+  `outputTone(entity)` (an audio output the sound goes to: that violet, full while a player
+  sends it sound, 0.4 while it is only chosen; a connected Bluetooth output that is not
+  chosen, a faint Bluetooth blue). The cards that tint, and why:
+
+  | Card | When | Colour |
+  |---|---|---|
+  | Tapo and Zigbee light, Zigbee group of lights | on | its colour or white, at its brightness |
+  | Tapo plug, Zigbee switch and group of switches | on | `powerTone`, by its power when metered |
+  | Tapo plug | overloaded | `warning` |
+  | Media player, Spotify, the screen | playing or loading; paused | `playerTone`; fainter while paused |
+  | PipeWire output | the sound goes there; a Bluetooth one connected | `outputTone` |
+  | LG TV | on | a screen's cold blue, 0.6 |
+  | Webcam | an error (it cannot send its picture) | `warning` |
+  | News group | has items this device has not shown or read | the `info` blue, 0.35 |
+  | Weather | its current condition is known | the sky's colour for it |
+  | Zigbee sensor | an alarm (leak, smoke); a warning (tamper) | `alarm`; `warning` at 0.6 |
+  | Zigbee lock | a door forced open; jammed or a door in error | `alarm`; `warning` at 0.6 |
+  | Zigbee siren | sounding | `alarm` |
+  | Zigbee climate | heating; cooling | the theme's `heat`; `cool` |
+  | Zigbee valve | its supply is dry | `warning` at 0.6 |
+  | Cluster alerts | a critical alert fires; only warnings | `alarm`; `warning` |
+
+  A live camera is not toned: its own card watches it, so it streams whenever the card
+  shows. No tone, as any would be arbitrary or say nothing a glance needs: a cluster's numbers
+  (`k8s.sensor`, no threshold), a cover, a fan, a remote, a Zigbee device, a library
+  (Spotify's, Jellyfin's), an automation, a note and the agent. A news group's tone reads
+  this device's record as the card draws, so it goes when the card next draws after the
+  group is read.
 - **Live streams.** `useTopic(channel, topic, onMessage)` gets the messages of a topic on a
   connection's channel (architecture §4.5) while both are set and the component is mounted.
   Frames come often: a component keeps them in a ref and draws outside React (`Spectrum`).
@@ -552,7 +579,8 @@ desktop / tablet (md and up)                 phone
   `--tone-on-light` too; it draws its border in the tone at 30% (`border-tone/30`), the header icon
   at Phosphor's `duotone` weight in `text-tone`, and one `aria-hidden` wash layer
   (`bg-tone-wash opacity-tone`) between the card's surface and its content. The theme does
-  the rest (§4).
+  the rest (§4). Nothing else in the shell reads a tone: a detail, the mini player, search
+  and pages draw none.
 - **Body (plugin).** The main state and one primary action at the smallest size: a light's
   switch, a player's play/pause, a scene's run, an automation's on/off switch (with when it
   runs; owners only). Larger sizes add controls.

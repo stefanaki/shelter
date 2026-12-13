@@ -36,8 +36,9 @@ export interface EntityUi {
   /** For the card frame and the catalog. */
   icon?(entity: Entity): IconType | null;
   /** What the entity is doing, as a colour or an alarm's or a warning's signal, and a level,
-   * for the card frame; null when it does nothing to show. `hexTone`,
-   * `kelvinTone` and `signalTone` make one. */
+   * for the card frame alone (a dashboard's or a chat's card); null when it does nothing to
+   * show, or when off, idle or not known. `hexTone`, `kelvinTone`, `powerTone` and
+   * `signalTone` make one. */
   tone?(entity: Entity): Tone | null;
   /** The card's body fills the space it is given and has no height of its own (a live
    * picture). Where a card is sized to its content (the chat), such a card takes its

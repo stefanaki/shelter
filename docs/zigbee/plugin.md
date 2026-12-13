@@ -274,9 +274,11 @@ pairing page and adds or removes entities.
   button, not a mode. What it does when power comes back is a setting: the detail has it.
 - **Switch:** its power as the headline when it has a meter, the other readings on a wide
   card. The detail charts each `measured` field over 1 hour to 30 days, and lists the
-  other switches of a multi-gang device with their own switches.
+  other switches of a multi-gang device with their own switches. A switch that is on
+  tones its card warm (`powerTone`), fuller as its meter reads more; without a meter, full.
 - **Group:** drawn as a light or a switch by its `kind`; colour when one of its lights
-  takes colour. Its members are in the detail, and on a tall card of switches.
+  takes colour. Its members are in the detail, and on a tall card of switches. It tones its
+  card as a light does, or as an unmetered switch while a group of switches is on.
 - **Cover:** how far it is open as the headline, with open, stop and close; the position
   slider on a wide card and the tilt from three rows. Its largest card is three rows: a
   taller one would only add space.
@@ -332,7 +334,8 @@ pairing page and adds or removes entities.
   rows, with the device's facts at the foot; from four rows a slider and the preset. The
   detail has the leading setpoint's stepper and a slider for each setpoint, the mode, preset
   and fan mode, the status (the valve, the window, the child lock), the room's temperature
-  over 1 hour to 30 days, and the device's facts.
+  over 1 hour to 30 days, and the device's facts. While it heats its card is toned in the
+  `heat` colour, while it cools in `cool`; idle, off or not known, untoned.
 - **Fan:** how hard it blows as the headline while it runs (its mode, or its speed: a step
   of a few, "Speed 2 of 4", else a percent of its top speed), off or "not reported yet"
   otherwise, with its switch beside it. Its glyph turns while it runs and holds still where
@@ -354,6 +357,8 @@ pairing page and adds or removes entities.
   also to a position, asks in a `ConfirmDialog` only while the device reports a leak; else
   an automation's irrigation and a person open it at once. The detail has both buttons, the
   position, the water (the supply, the leak and the flow, as tiles) and the device's facts.
+  A dry supply tones the card as a faint warning; a leak tones the sensor's card, not the
+  valve's, as the tone reads only the valve's own state.
 - **Device:** its model as the headline, and under it who makes it, or what wants a look
   first (unavailable, a failed interview, unknown to Zigbee2MQTT, a firmware update and its
   percent); its battery, link and last seen at the foot, a low battery and a weak link in
