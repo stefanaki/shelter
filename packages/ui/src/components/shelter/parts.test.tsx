@@ -91,6 +91,22 @@ describe("Choices", () => {
     { id: "bluetooth", label: "Bluetooth" },
   ];
 
+  it("edges the chosen one in the foreground, not in a fill alone", () => {
+    fakeHost();
+    render(
+      <Choices
+        label="Link"
+        choices={choices}
+        selected="wired"
+        onSelect={() => {}}
+      />,
+    );
+    const [cable, bluetooth] = screen.getAllByRole("radio");
+    expect(cable!.dataset.state).toBe("on");
+    expect(cable!.className).toContain("data-[state=on]:border-foreground");
+    expect(bluetooth!.dataset.state).toBe("off");
+  });
+
   it("marks the selected choice and reports every press, the selected one's too", () => {
     const onSelect = vi.fn();
     render(

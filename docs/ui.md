@@ -96,7 +96,19 @@ registry's form (`--background: rgb(9 9 11)`); an opacity modifier mixes one wit
 - **Motion.** `tw-animate-css` for shadcn's enter and exit. `prefers-reduced-motion`
   turns them off.
 - **Focus.** One ring for keyboard focus: `ring-2 ring-ring ring-offset-2
-  ring-offset-background` (`FOCUS_RING`).
+  ring-offset-background` (`FOCUS_RING`). A registry component's own halo
+  (`ring-[3px]`) is `ring-ring` whole on light and at 50% on dark: at 50% on white it came to
+  2:1, where a focus indicator needs 3:1 (WCAG 1.4.11).
+- **Light scheme contrast.** Each light token is checked against the card (white), the page
+  and an accent row: `on` (a deep amber, rgb(196 116 0)) at 3:1, and its dark thumb at 5:1;
+  `input`, a control's edge and an unchecked switch's track, at 3:1, with a white thumb
+  (`bg-card`, `shadow-sm`) at 3.5:1 on it; `offline` at 3:1 and lighter than
+  `muted-foreground`; `warning` an amber (rgb(180 83 9)) at 4.5:1 for text, apart from
+  `destructive`'s red and darker than `on`. Small words never take `on` (under 4.5:1): an
+  activity's word is in the foreground and its glyph in amber. A chosen outline toggle is
+  edged in the foreground (the accent fill alone is 1.1:1 beside the others). An overlay's
+  scrim dims the page on both schemes (`bg-foreground/25` on light, `bg-background/80` on
+  dark), so a sheet stands apart from it.
 
 ## 5. Layout rules
 
@@ -211,7 +223,8 @@ Rules:
 - A registry component is added with the shadcn CLI, then edited only for the icon set, a
   name or a value screen readers miss (Slider names its thumb, Progress passes its value),
   the one focus ring, the theme's tokens and utilities (§4: no palette, no card shadow, an
-  undimmed destructive, `on`, `shadow-popover`) or the system's scheme (Sonner without
+  undimmed destructive, `on`, `shadow-popover`), light's contrast (§4: the focus halo, the
+  switch's thumb, a chosen toggle, the scrim) or the system's scheme (Sonner without
   `next-themes`). Each edit has a one-line comment saying why.
 - Imports need no comment. The SDK has no `@/` alias, so the CLI runs in a scratch project
   with this `components.json` and its output is copied in: imports become relative, `cn`
@@ -651,7 +664,7 @@ desktop / tablet (md and up)                 phone
   and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
   a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
   model that is null, or unset with null as its default, shows None in place of its fields
-  and in its row's line (faded, with the Default badge, while unset). "Edit as JSON" on an
+  and in its row's line (with the Default badge, while unset). "Edit as JSON" on an
   unset model shows its default and sends nothing until the JSON is edited.
 - A secret's draft is keep, set or clear. One the hub holds (`secretsSet`) is one line,
   "Password · Saved [Replace] [Clear]", and is not sent: the hub keeps it. Replace opens an
@@ -660,7 +673,8 @@ desktop / tablet (md and up)                 phone
   secret is "Account · Connected [Disconnect]" or "Not connected"; nobody types it. A secret
   shows its own state: no Default badge, dot or reset.
 - Field states: the slot owns whether a value is there, its kind owns the value. Unset: the
-  default applies, the field shows it faded with a "Default" badge, and it is not sent. A
+  default applies, the field shows it with a "Default" badge, and it is not sent (not
+  faded: a default's words faded fell under 4.5:1). A
   stored key, or an edit, gives a value; reset makes the field unset again. A required
   nullable field with no stored value starts null. Emptying a nullable field gives null, or
   unset when null is its default. A stored date or time that its input cannot show (a zone,

@@ -20,7 +20,6 @@ import {
   FieldLegend,
   FieldSet,
 } from "../components/ui/field";
-import { cn } from "../lib/utils";
 import { holds, useForms, useReveal, useScreens } from "./context";
 import {
   kindOf,
@@ -273,13 +272,9 @@ export function Field({
       {menu ? <span className="ml-auto flex">{menu}</span> : null}
     </>
   );
+  // Not faded: a default's words, faded, fell to 2:1 on light. The badge says it.
   const fade = (children: ReactNode) => (
-    <div
-      className={cn(
-        "min-w-0 transition-opacity",
-        faded && "opacity-60 focus-within:opacity-100",
-      )}
-    >
+    <div className="min-w-0" data-default={faded || undefined}>
       {children}
     </div>
   );

@@ -36,8 +36,9 @@ function DrawerOverlay({
     <DrawerPrimitive.Overlay
       data-slot="drawer-overlay"
       className={cn(
-        // The preset has no palette: the overlay is the background token.
-        "fixed inset-0 z-50 bg-background/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        // The preset has no palette: the overlay is a token. Light's dims the page as dark's
+        // does: a white one left the sheet the page's colour.
+        "fixed inset-0 z-50 bg-foreground/25 dark:bg-background/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className,
       )}
       {...props}

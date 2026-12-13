@@ -192,7 +192,7 @@ describe("SchemaForm screens", () => {
     expect(await save()).toEqual({ camera: stored.camera });
   });
 
-  it("shows an unset model whose default is null as None, faded, until it is filled in", async () => {
+  it("shows an unset model whose default is null as None, as its default, until it is filled in", async () => {
     draw(
       spec([slot("camera", { ...camera, nullable: true }, { default: null })]),
     );

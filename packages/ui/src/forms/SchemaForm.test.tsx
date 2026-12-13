@@ -200,7 +200,7 @@ describe("SchemaForm kinds", () => {
     expect(first.getByText("A limit on one resource.")).toBeTruthy();
     expect(region.dataset.state).toBe("unset");
     expect(first.getByText("Default")).toBeTruthy();
-    expect(first.getByText("None").closest(".opacity-60")).not.toBeNull();
+    expect(first.getByText("None").closest("[data-default]")).not.toBeNull();
     expect(first.queryByLabelText("resource")).toBeNull();
     expect(await save()).toEqual({});
 
@@ -277,13 +277,13 @@ describe("SchemaForm field states", () => {
     slot("name", text({ nullable: true }), { default: "Kitchen" }),
   ]);
 
-  it("shows an unset field's default, faded and badged, and does not send it", async () => {
+  it("shows an unset field's default, badged, and does not send it", async () => {
     draw(form);
     const poll = fieldOf("poll_seconds");
     expect(input("poll_seconds").value).toBe("15");
     expect(poll.getByText("Default")).toBeTruthy();
     expect(poll.queryByRole("button", { name: "Reset to default" })).toBeNull();
-    expect(input("poll_seconds").closest(".opacity-60")).not.toBeNull();
+    expect(input("poll_seconds").closest("[data-default]")).not.toBeNull();
     expect(await save()).toEqual({});
   });
 
@@ -291,7 +291,7 @@ describe("SchemaForm field states", () => {
     draw(form, { poll_seconds: 30 });
     const poll = fieldOf("poll_seconds");
     expect(poll.queryByText("Default")).toBeNull();
-    expect(input("poll_seconds").closest(".opacity-60")).toBeNull();
+    expect(input("poll_seconds").closest("[data-default]")).toBeNull();
     expect(await save()).toEqual({ poll_seconds: 30 });
 
     fireEvent.click(poll.getByRole("button", { name: "Reset to default" }));

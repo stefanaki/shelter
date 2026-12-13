@@ -94,7 +94,9 @@
     --destructive: rgb(220 38 38);
     --destructive-foreground: rgb(250 250 250);
     --border: rgb(226 226 230);
-    --input: rgb(212 212 218);
+    /* A control's edge (a field, a box, an unchecked switch's track) at 3:1 on the card,
+       the page and an accent row. */
+    --input: rgb(135 135 145);
     --ring: rgb(113 113 122);
     --sidebar: rgb(251 251 252);
     --sidebar-foreground: rgb(63 63 70);
@@ -106,13 +108,17 @@
     --sidebar-ring: rgb(113 113 122);
     --success: rgb(21 128 61);
     --success-foreground: rgb(255 255 255);
-    --warning: rgb(194 65 12);
+    /* Amber, not brick: apart from `destructive`'s red, at 4.5:1 for text. */
+    --warning: rgb(180 83 9);
     --warning-foreground: rgb(255 255 255);
     --info: rgb(29 78 216);
     --info-foreground: rgb(255 255 255);
-    --on: rgb(245 158 11);
+    /* A deep amber at 3:1 on the card, the page and an accent row, its dark thumb at 5:1;
+       lighter and yellower than `warning`, so the two stay apart. */
+    --on: rgb(196 116 0);
     --on-foreground: rgb(26 18 6);
-    --offline: rgb(161 161 170);
+    /* A status dot at 3:1, still lighter than `muted-foreground`. */
+    --offline: rgb(130 130 140);
     --heat: rgb(208 62 18);
     --cool: rgb(3 105 161);
 

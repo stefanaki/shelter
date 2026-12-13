@@ -50,13 +50,14 @@ function Slider({
           )}
         />
       </SliderPrimitive.Track>
-      {/* The thumb is the element with role="slider", so it carries the name; the preset has no white. */}
+      {/* The thumb is the element with role="slider", so it carries the name; the preset
+          has no white. Light's focus halo is whole: at /50 it is 2:1 on white. */}
       {Array.from({ length: _values.length }, (_, index) => (
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
           aria-label={label}
-          className="block size-4 shrink-0 rounded-full border border-primary bg-background shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          className="block size-4 shrink-0 rounded-full border border-primary bg-background shadow-sm ring-ring dark:ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

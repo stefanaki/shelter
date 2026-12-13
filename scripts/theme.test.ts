@@ -76,6 +76,57 @@ describe("the theme", () => {
   });
 });
 
+describe("the light scheme", () => {
+  const values: Record<string, [number, number, number]> = {};
+  theme.walkRules(":root", (rule) => {
+    const parent = rule.parent;
+    if (parent?.type !== "atrule" || !("params" in parent)) return;
+    if (parent.params !== "(prefers-color-scheme: light)") return;
+    rule.walkDecls(/^--/, (decl) => {
+      const m = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(decl.value);
+      if (m) values[decl.prop] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    });
+  });
+  const linear = (c: number) =>
+    c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4;
+  const luminance = ([r, g, b]: [number, number, number]) =>
+    0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [luminance(values[a]!), luminance(values[b]!)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const SURFACES = ["--card", "--background", "--accent"];
+
+  it.each(["--on", "--input", "--offline"])(
+    "draws %s at 3:1 on the card, the page and an accent row (WCAG 1.4.11)",
+    (token) => {
+      for (const surface of SURFACES)
+        expect(contrast(token, surface), surface).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it("holds on's dark thumb, and a white one on an unchecked track", () => {
+    expect(contrast("--on-foreground", "--on")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("--card", "--input")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("words a warning at 4.5:1, and draws the focus ring at 3:1", () => {
+    for (const surface of ["--card", "--background"]) {
+      expect(contrast("--warning", surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("--ring", surface)).toBeGreaterThanOrEqual(3);
+    }
+    expect(
+      contrast("--warning-foreground", "--warning"),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps offline lighter than muted words", () => {
+    expect(luminance(values["--offline"]!)).toBeGreaterThan(
+      luminance(values["--muted-foreground"]!),
+    );
+  });
+});
+
 describe("the preset", () => {
   const preset = postcss.parse(
     readFileSync(
