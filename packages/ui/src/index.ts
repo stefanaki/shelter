@@ -76,6 +76,7 @@ export {
 export {
   hexTone,
   kelvinTone,
+  powerTone,
   signalTone,
   type ColourTone,
   type Signal,

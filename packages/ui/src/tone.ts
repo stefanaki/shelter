@@ -63,3 +63,17 @@ export function signalTone(signal: Signal, level?: number): SignalTone {
     ? { signal }
     : { signal, level: clamp(level, 0, 1) };
 }
+
+// The dark scheme's `on`: something drawing power reads as the colour of what is on.
+const POWERED: ColourTone["rgb"] = [245, 181, 68];
+// The level at no draw, and the watts from which a load shows at full strength (a kettle).
+const IDLE_LEVEL = 0.3;
+const FULL_WATTS = 2000;
+
+/** A switched outlet that is on: a warm tone whose level grows with what it draws, on a log
+ * scale so a lamp and a heater both read; full when the draw is not known. */
+export function powerTone(watts?: number | null): ColourTone {
+  if (watts == null) return { rgb: POWERED };
+  const share = Math.log10(1 + Math.max(watts, 0)) / Math.log10(1 + FULL_WATTS);
+  return tone(POWERED, IDLE_LEVEL + (1 - IDLE_LEVEL) * clamp(share, 0, 1));
+}

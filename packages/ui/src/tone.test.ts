@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { hexTone, kelvinTone, signalTone } from "./tone";
+import { hexTone, kelvinTone, powerTone, signalTone } from "./tone";
 
 test("a hex colour gives its channels, at a level when given", () => {
   expect(hexTone("#ff6b5e")).toEqual({ rgb: [255, 107, 94] });
@@ -27,4 +27,16 @@ test("a warm white is orange, a cool white near white", () => {
 test("a signal names what is wrong, at a level held between 0 and 1", () => {
   expect(signalTone("alarm")).toEqual({ signal: "alarm" });
   expect(signalTone("warning", 1.4)).toEqual({ signal: "warning", level: 1 });
+});
+
+test("power is warm, fuller as it draws more, and full when its draw is unknown", () => {
+  expect(powerTone()).toEqual({ rgb: [245, 181, 68] });
+  expect(powerTone(null)).toEqual({ rgb: [245, 181, 68] });
+  expect(powerTone(0).level).toBeCloseTo(0.3);
+  const lamp = powerTone(8).level ?? 0;
+  const heater = powerTone(1500).level ?? 0;
+  expect(lamp).toBeGreaterThan(0.3);
+  expect(heater).toBeGreaterThan(lamp);
+  expect(powerTone(5000).level).toBe(1);
+  expect(powerTone(-3).level).toBeCloseTo(0.3);
 });
