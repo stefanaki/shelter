@@ -1,5 +1,10 @@
 import type { DPadKey } from "@shelter/media";
-import { operations, stateOf, type Entity } from "@shelter/sdk";
+import {
+  operations,
+  stateOf,
+  type ColourTone,
+  type Entity,
+} from "@shelter/sdk";
 import { useT } from "./i18n";
 import type { LgTvState, LgtvOperations, MediaTvRemoteArgs } from "./types.gen";
 
@@ -79,3 +84,11 @@ export function appList(v: Pick<LgTvState, "apps">) {
 }
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+// A screen's cold glow: the TV is on, whatever it shows.
+const SCREEN: ColourTone = { rgb: [96, 165, 250], level: 0.6 };
+
+/** A TV that is on glows; off or not known, nothing. */
+export function tvTone(entity: Entity): ColourTone | null {
+  return stateOf<LgTvState>(entity)?.on ? SCREEN : null;
+}

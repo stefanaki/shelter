@@ -134,3 +134,12 @@ test("a TV without volume or mute shows no keys for them", () => {
     screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
   ).toEqual(["Up", "Left", "OK", "Right", "Down"]);
 });
+
+test("a TV that is on glows; off, it does not", () => {
+  const tone = LgtvUi.entities["lgtv.tv"].tone!;
+  expect(tone(entity("lgtv.tv", "lgtv.tv", { ...tvValue }))?.rgb).toHaveLength(
+    3,
+  );
+  expect(tone(entity("lgtv.tv", "lgtv.tv", { ...tvValue, ...OFF }))).toBeNull();
+  expect(tone(entity("lgtv.tv", "lgtv.tv", {}))).toBeNull();
+});
