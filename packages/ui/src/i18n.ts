@@ -85,8 +85,6 @@ export function useLocale(): Locale {
 const SDK_MESSAGES = {
   en: {
     "time.justNow": "just now",
-    "entity.unavailable": "Unavailable",
-    "entity.stale": "Last known",
     "colour.custom": "Custom colour",
     "colour.nth": "{name} {n}",
     "colour.red": "Red",
@@ -199,8 +197,6 @@ const SDK_MESSAGES = {
   },
   el: {
     "time.justNow": "μόλις τώρα",
-    "entity.unavailable": "Μη διαθέσιμο",
-    "entity.stale": "Τελευταία γνωστή",
     "colour.custom": "Άλλο χρώμα",
     "colour.nth": "{name} {n}",
     "colour.red": "Κόκκινο",

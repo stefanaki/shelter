@@ -3,7 +3,6 @@ import { SunIcon } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
 import { entity, fakeHost } from "../../testing";
 import { Choices } from "./Choices";
-import { ColourInput } from "./ColourInput";
 import { ColourSwatches } from "./ColourSwatches";
 import { Icon } from "./Icon";
 import { Grid, Inline, Stack, Text } from "./layout";
@@ -151,24 +150,6 @@ describe("Choices", () => {
     );
     for (const radio of screen.getAllByRole("radio"))
       expect((radio as HTMLButtonElement).disabled).toBe(true);
-  });
-});
-
-describe("ColourInput", () => {
-  it("reports the colour once picked, and follows a new value", () => {
-    const onPick = vi.fn();
-    const view = render(
-      <ColourInput label="Color" value="#ffffff" onPick={onPick} />,
-    );
-    const input = screen.getByLabelText("Color") as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "#00ff00" } });
-    expect(onPick).toHaveBeenCalledWith("#00ff00");
-    view.rerender(
-      <ColourInput label="Color" value="#ff0000" onPick={onPick} />,
-    );
-    expect(input.value).toBe("#ff0000");
-    fireEvent.change(input, { target: { value: "#0000ff" } });
-    expect(onPick.mock.calls).toEqual([["#00ff00"], ["#0000ff"]]);
   });
 });
 

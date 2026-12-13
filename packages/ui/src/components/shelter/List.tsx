@@ -1,7 +1,6 @@
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 
 export function List({
   label,

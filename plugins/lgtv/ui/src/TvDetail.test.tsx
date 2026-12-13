@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "@shelter/sdk";
-import { Detail, entity, recordingHost } from "@shelter/sdk/testing";
+import {
+  Detail,
+  entity,
+  recordingHost,
+  REPEAT_DELAY_MS,
+  REPEAT_EVERY_MS,
+} from "@shelter/sdk/testing";
 import { afterEach, expect, test, vi } from "vitest";
 import LgtvUi from "./index";
 import type { LgTvState } from "./types.gen";

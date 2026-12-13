@@ -58,7 +58,6 @@ export { Toggle } from "./ui/toggle";
 
 export { type Crumb } from "./shelter/Breadcrumbs";
 export { Choices } from "./shelter/Choices";
-export { ColourInput } from "./shelter/ColourInput";
 export { ColourSwatches } from "./shelter/ColourSwatches";
 export { ConfirmDialog } from "./shelter/ConfirmDialog";
 export { DataHead, DataTable } from "./shelter/DataTable";
@@ -79,11 +78,7 @@ export {
   type GraphRadius,
   type LinkTone,
 } from "./shelter/GraphView";
-export {
-  layoutGraph,
-  type GraphDirection,
-  type Point,
-} from "./shelter/graphLayout";
+export { type GraphDirection, type Point } from "./shelter/graphLayout";
 export { Grid, Inline, Photo, Stack, Text } from "./shelter/layout";
 export { List, ListRow } from "./shelter/List";
 export { Markdown } from "./shelter/Markdown";
@@ -98,7 +93,6 @@ export {
 export { Place } from "./shelter/Place";
 export { RangeBars } from "./shelter/RangeBars";
 export { RangeSlider, type SliderFill } from "./shelter/RangeSlider";
-export { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "./shelter/repeat";
 export { ResponsiveDialog } from "./shelter/ResponsiveDialog";
 export { ScrollRegion } from "./shelter/ScrollRegion";
 export { EmptyState, ErrorState, LoadingState } from "./shelter/states";

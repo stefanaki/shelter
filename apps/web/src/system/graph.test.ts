@@ -1,4 +1,5 @@
-import { layoutGraph, type ConnectionOut } from "@shelter/sdk";
+import type { ConnectionOut } from "@shelter/sdk";
+import { layoutGraph } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import { connection } from "../core/testing";
 import {

@@ -1,7 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { createContext, useContext, type ReactNode } from "react";
-import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 import type { GraphDirection } from "./graphLayout";
 
 export interface GraphNode<D> {

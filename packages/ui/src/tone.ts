@@ -25,16 +25,18 @@ function tone(rgb: ColourTone["rgb"], level: number | undefined): ColourTone {
   return level === undefined ? { rgb } : { rgb, level: clamp(level, 0, 1) };
 }
 
-/** A `#rrggbb` colour's tone; null for anything else. */
-export function hexTone(hex: string, level?: number): ColourTone | null {
+/** A `#rrggbb` colour's 0–255 channels; null for anything else. */
+export function parseHex(hex: string): ColourTone["rgb"] | null {
   const m = HEX.exec(hex);
   if (!m) return null;
-  const [r, g, b] = m.slice(1, 4).map((h) => parseInt(h, 16)) as [
-    number,
-    number,
-    number,
-  ];
-  return tone([r, g, b], level);
+  const [r = 0, g = 0, b = 0] = m.slice(1, 4).map((h) => parseInt(h, 16));
+  return [r, g, b];
+}
+
+/** A `#rrggbb` colour's tone; null for anything else. */
+export function hexTone(hex: string, level?: number): ColourTone | null {
+  const rgb = parseHex(hex);
+  return rgb ? tone(rgb, level) : null;
 }
 
 /** A white light's colour from its temperature in kelvin (Tanner Helland's fit of the black

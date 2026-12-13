@@ -10,7 +10,7 @@ import {
   type OpenPage,
   type PageRoute,
 } from "./host";
-import type { ChannelMessage, EventMessage, Role } from "./wire.gen";
+import type { ChannelMessage, Role } from "./wire.gen";
 
 export function useEntity(id: string): Entity | undefined {
   return useHost((s) => s.entities[id]);
@@ -73,24 +73,6 @@ export function useTopic(
       latest.current(message),
     );
   }, [channel, topic]);
-}
-
-/** Calls `onEvent` with each event the entity emits while `entity` is
- * set and the component is mounted. */
-export function useEvent(
-  entity: string | null,
-  onEvent: (event: EventMessage) => void,
-): void {
-  const latest = useRef(onEvent);
-  useLayoutEffect(() => {
-    latest.current = onEvent;
-  });
-  useEffect(() => {
-    if (!entity) return;
-    return hostState().watchEvents((event) => {
-      if (event.entity === entity) latest.current(event);
-    });
-  }, [entity]);
 }
 
 /** An entity's state value, typed by the caller (`stateOf<LightState>(entity)`). */

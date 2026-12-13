@@ -1063,7 +1063,7 @@ export default {
 - **Shared modules.** The shell serves `@shelter/sdk` and `@shelter/media`, the npm packages
   `packages/ui/` and `packages/media/ui/` (an interface package's UI is in its `ui/`,
   `packages/<i>/ui/`). The SDK holds the design system, the layout primitives, charts, forms
-  and the generic hooks (`useEntity`, `useEntities`, `call`, `useQuery`, `useTopic`, `useEvent`, `routeUrl`,
+  and the generic hooks (`useEntity`, `useEntities`, `call`, `useQuery`, `useTopic`, `routeUrl`,
   `usePageRoute`). A component of one domain goes in that domain's module.
 - **Typed calls.** `shelter typegen` writes each package's state types and its operations
   map (an operation id with its arguments and its result), so after

@@ -6,7 +6,6 @@ export {
   stateOf,
   useEntities,
   useEntity,
-  useEvent,
   useOpenPage,
   usePageRoute,
   useRole,

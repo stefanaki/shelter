@@ -16,6 +16,10 @@ import * as overlay from "./overlays";
 import type { CardSizes, EntityUi, PluginUi } from "./plugin-ui";
 import type { ChannelMessage, EventMessage, Locale, Role } from "./wire.gen";
 
+// For a test that waits as a held button repeats, or lays out a graph as GraphView does.
+export { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "./components/shelter/repeat";
+export { layoutGraph } from "./components/shelter/graphLayout";
+
 export interface FakeCall {
   target: string;
   op: string;

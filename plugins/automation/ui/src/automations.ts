@@ -6,7 +6,6 @@ import {
   type Entity,
   type IssueOut,
   type Locale,
-  type StepLabelOptions,
 } from "@shelter/sdk";
 import type { Translate } from "./i18n";
 import type {
@@ -23,6 +22,13 @@ export const automation = operations<AutomationOperations>();
 export const AUTOMATION = "automation.automation";
 
 export type Step = Call | Delay;
+
+interface StepLabelOptions {
+  /** Arguments left out of the short summary: ids that say nothing to a person. */
+  hide?: readonly string[];
+  /** Text arguments shown in quotes, without their key. */
+  quote?: readonly string[];
+}
 
 /** A step's label in short: without the ids that say nothing to a person (a media item's),
  * and with a search's text in quotes. */

@@ -1,6 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
-import { usePicked } from "./ColourInput";
+import { useEffect, useRef, type RefObject } from "react";
 import {
   colourName,
   LIGHT_COLOURS,
@@ -10,8 +9,7 @@ import {
 import { stateOf } from "../../hooks";
 import type { Entity } from "../../host";
 import { useSdkT } from "../../i18n";
-import { cn } from "../../lib/utils";
-import { FOCUS_RING } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 
 type ColourSwatchesProps = {
   label: string;
@@ -138,6 +136,23 @@ function Swatch({
       style={{ background: colour }}
     />
   );
+}
+
+/** Calls `onPick` with a colour input's value once its picker closes. React's onChange
+ * fires on every move; the native change event fires on the close. */
+export function usePicked(
+  input: RefObject<HTMLInputElement | null>,
+  onPick: (colour: string) => void,
+) {
+  const picked = useRef(onPick);
+  picked.current = onPick;
+  useEffect(() => {
+    const node = input.current;
+    if (!node) return;
+    const change = () => picked.current(node.value);
+    node.addEventListener("change", change);
+    return () => node.removeEventListener("change", change);
+  }, [input]);
 }
 
 /** A swatch that opens the system's colour picker and reports the colour once it closes. */

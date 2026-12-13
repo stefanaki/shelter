@@ -1,4 +1,4 @@
-import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "@shelter/sdk";
+import { REPEAT_DELAY_MS, REPEAT_EVERY_MS } from "@shelter/sdk/testing";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DPad } from "./DPad";

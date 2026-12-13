@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { usePageRoute } from "../../hooks";
 import { useSdkT } from "../../i18n";
-import { cn } from "../../lib/utils";
+import { cn, FOCUS_RING } from "../../lib/utils";
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -17,7 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { FOCUS_RING } from "../../lib/utils";
 
 /** A place in the page: its name and its `PageRoute` path. */
 export interface Crumb {

@@ -1,4 +1,4 @@
-import { kelvinTone } from "./tone";
+import { kelvinTone, parseHex } from "./tone";
 
 /** A colour's name, as the SDK says it in each locale (`colour.<name>`). */
 export type ColourName =
@@ -30,17 +30,11 @@ export const LIGHT_COLOURS: readonly NamedColour[] = [
   { hex: "#ff78c0", name: "pink" },
 ];
 
-const HEX = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
-
 /** Hue (0–360) and saturation (0–100) of a `#rrggbb` colour; null for anything else. */
 function hueOf(hex: string): [hue: number, saturation: number] | null {
-  const m = HEX.exec(hex);
-  if (!m) return null;
-  const [r, g, b] = m.slice(1, 4).map((h) => parseInt(h, 16) / 255) as [
-    number,
-    number,
-    number,
-  ];
+  const rgb = parseHex(hex);
+  if (!rgb) return null;
+  const [r = 0, g = 0, b = 0] = rgb.map((c) => c / 255);
   const max = Math.max(r, g, b);
   const d = max - Math.min(r, g, b);
   let h = 0;

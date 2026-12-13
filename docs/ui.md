@@ -188,7 +188,7 @@ Compositions in `shelter/`:
 | `List`, `ListRow` | Rows in a bordered list (connections, scenes, steps): a title (cut to one line, or `wrap`), muted lines, actions on the right, a link (`href`) or a button with a chevron (`onOpen`, described by `describedBy`), and anything below |
 | `Stat` | A labelled value: bare in a card's body (no label: the frame names it), or with `card` one tile of a page's headline numbers, the one tile look of every page (Cluster's, Zigbee's): an optional glyph (`icon`) and the label, the value in tabular sans numerals with its unit, a hint. `tone` (`info`, `success`, `warning`, `destructive`) colours the value and the glyph, for a count of what is wrong; `onPress` makes the tile a toggle (`pressed`) that filters what is below it |
 | `Hint` | Its children in a focusable trigger whose tooltip says `text`: on hover, the keyboard's focus, a click and a tap; a value shown as a mark whose figure is in words (Zigbee's link bars, "76 of 255, fair") |
-| `RangeSlider`, `ColourSwatches`, `ColourInput` | Slider bounded by the `Range` in the entity's state field `range`, or from 0 to 100 (a percent) when it names none or the state has none, narrowed by `min` and `max`; its `fill` is the theme's `on`, or `heat` or `cool` for a setpoint, or `idle` (grey) for what is off, a light's brightness while it is off or a speaker not in use, since amber means on (U29), named in `data-fill`; `track` draws the track in colours of what it sets in place of a fill (a white's warm to cool, `kelvinGradient(min, max)`). Swatches, each named (`colourName`: "Blue", not its hex; two of one name are numbered, "Red 1" and "Red 2", by `colour.nth`): a light's colours (`LIGHT_COLOURS`, hues a bulb renders well, softer than a screen's primaries), or those of its state field `list` (V5); one near the shown colour is chosen (`sameColour`: a bulb reports back a colour near the one it was sent); `custom` adds a swatch that opens the system's colour picker for any colour and shows it while no swatch is it (D5). A colour picker that reports once picked. |
+| `RangeSlider`, `ColourSwatches` | Slider bounded by the `Range` in the entity's state field `range`, or from 0 to 100 (a percent) when it names none or the state has none, narrowed by `min` and `max`; its `fill` is the theme's `on`, or `heat` or `cool` for a setpoint, or `idle` (grey) for what is off, a light's brightness while it is off or a speaker not in use, since amber means on (U29), named in `data-fill`; `track` draws the track in colours of what it sets in place of a fill (a white's warm to cool, `kelvinGradient(min, max)`). Swatches, each named (`colourName`: "Blue", not its hex; two of one name are numbered, "Red 1" and "Red 2", by `colour.nth`): a light's colours (`LIGHT_COLOURS`, hues a bulb renders well, softer than a screen's primaries), or those of its state field `list` (V5); one near the shown colour is chosen (`sameColour`: a bulb reports back a colour near the one it was sent); `custom` adds a swatch that opens the system's colour picker for any colour and shows it while no swatch is it (D5). |
 | `RangeBars` | Rows of low-to-high ranges on one scale (a forecast's days), each with an optional glyph named by its `iconLabel` (the day's weather in words), so a screen reader hears it |
 | `DPad`, `Rocker` | A remote's round direction pad with OK, and its vertical up/down rocker (§11) |
 | `MediaArt`, `MediaShelf`, `MediaRow`, `MediaGrid`, `TrackList` | Artwork through the image route, at a fixed width by size (`xs` for a search hit) or its cell's (`fill`), at the shape's `aspect-ratio` (poster 2:3, square, wide 16:9), with an `overlay` drawn in a layer the size of the artwork, over it, for the plugin's own marks (U20); a titled row that scrolls sideways (§5) with "See all" (`onMore`), and with a fine pointer, while it holds more than it shows, back and forward `IconButton`s that scroll it by its width and turn off at its ends, its ends fading while there is more past them, and with `bleed` reaching the main column's edges past the page's padding (U25: a media page's shelves; a card's and a dialog's keep inside), and with `label`, for a shelf whose children take no focus, a named region the keyboard reaches and scrolls; a shelf of tiles in one (`MediaRow`); a CSS grid of as many columns as fit at the tile's width (`grid-fill-<n>`), each art filling its cell, so a row has no ragged end (both take `overlay(item)` for each tile); a track table (number, title, length, the page's row actions) whose titles play and which marks the track playing. A tile's title takes two lines, so the films of a series differ, and its subtitle one; with `onPlay`, a playable item's tile has a round Play `IconButton` over its art's corner that shows on hover and focus, and not for a coarse pointer, which opens the tile instead. `MediaGrid` and `TrackList` page a list (`Paging`: `more`, `loading`, `total`): the next page loads as the list's end comes within one screen of the view (`IntersectionObserver` on the nearest scroll region), and a page that failed waits for Retry (the list's `more` is null until then), "Load more" stays under it for the keyboard and the TV, skeletons fill the grid's last row and one more (three rows while it is empty; rows of a track table), and a count reads "120 of 1,432", or "120" with no total, when `total` is given. A tile reports its item; the page decides what opening it does |
@@ -277,8 +277,17 @@ export default {
   no expand button. While the module loads, a slot draws nothing.
 - `size` lets a card show more as it grows. The card picks what to show from `w` and `h`;
   what is taller than its cell scrolls inside the body (§5).
-- **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, or
-  by connection) and `stateOf` read what the hub sent. `operations<Ops>()` gives `call` and
+- **The host.** The SDK reaches the shell's store through one module-level slot,
+  `provideHost(store)`: the shell fills it once at start, before any plugin UI loads, and
+  `@shelter/sdk/testing`'s `fakeHost` fills it in a test. It is the SDK's one allowed
+  singleton (CLAUDE.md keeps module-level state to constants): `call`, `operations()` and
+  `hostState()` run outside React (a handler, a promise's callback), where no context
+  reaches. `useHost(selector)` reads the store in a component and `hostState()` outside
+  one.
+- **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, by
+  connection, or by a predicate, which must be a stable function) and `stateOf` read what
+  the hub sent; `isLive(entity)` says its state is the plugin's own, not one restored after
+  a restart. `operations<Ops>()` gives `call` and
   `useQuery` typed by the package's generated operations map (`types.gen.ts`, written by
   `make typegen`): an operation id with its arguments and its result, so a wrong argument is
   a type error. `call(target, op, args, {optimistic, confirmed, quiet})` shows a failure to
@@ -313,8 +322,19 @@ export default {
   `description`; it follows `$ref`s, lists and unions, and never names a field by its
   model's title. `labelOf(key)` is a key in sentence case with acronyms in capitals
   (`ca_cert` gives "CA cert"), as the hub's form labels are.
-- **Events.** `useEvent(entity, onEvent)` gets each event the entity emits while it is
-  mounted.
+- **Language.** A plugin's strings are `defineMessages({en, el})`, which gives its `useT()`:
+  the type checker asks for every key in both locales, and `{name}` placeholders are filled
+  from the `vars` it is given (`Translate`, `Vars`). `translator(catalogs, locale)` is the
+  same lookup outside React; `useLocale()` gives the person's locale, one of `LOCALES`
+  (`isLocale` checks a value), and `intlTag(locale)` its BCP 47 tag for `Intl` and speech
+  ("el-GR"). `text(value, locale)` reads the hub's `LocalText` (a string, or one per
+  locale), falling back to English. `formatNumber(value, locale, unit)` gives fewer
+  decimals as a number grows (two below 1, one below 10, none from 10), "—" for none, and
+  the unit after a space. `plainText(markdown)` is markdown's text alone (a notification),
+  and `Qr` draws a code as an `<img>` of SVG (U10).
+- **Screen and role.** `useMediaQuery(query)` follows a media query (`MD_UP`, the width
+  from `md`, the one the SDK and the shell switch at), and `useRole()` the person's role
+  (owner or guest), null before the shell knows it.
 - **Times.** `useNow(everyMs)` gives the time, renewed on each boundary of `everyMs`, so
   a "5 minutes ago" moves on; `formatAgo(seconds, locale)` says how long ago an epoch time
   was ("just now", "5 minutes ago", "yesterday").
