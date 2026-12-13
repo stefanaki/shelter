@@ -209,6 +209,24 @@ test("a tile says Detected where the detection's word would repeat its name", ()
   ]);
 });
 
+test("an activity's word stays in the foreground, its glyph in amber; an alarm's is red", () => {
+  show({
+    water_leak: true,
+    occupancy: true,
+    fields: ["water_leak", "occupancy"],
+    measured: [],
+  });
+  const tiles = within(screen.getByRole("list", { name: "Readings" }));
+  const motion = tiles.getByRole("listitem");
+  // Small words in amber fall under 4.5:1 on the light card.
+  const word = within(motion).getByText("Detected");
+  expect(word.className).not.toContain("text-on");
+  expect(motion.querySelector("svg")!.parentElement!.className).toContain(
+    "text-on-untoned",
+  );
+  expect(screen.getByText("Leak").className).toContain("text-destructive");
+});
+
 test("a tamper alarm wants a look: amber, and it leads", () => {
   show(
     {

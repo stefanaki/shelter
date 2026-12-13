@@ -20,6 +20,14 @@ const SEVERITY_TEXT: Record<Severity, string> = {
   activity: "text-on-untoned",
 };
 
+// Small words in `on` fall under 4.5:1 on the light card (an amber that does reads brown):
+// activity's words stay in the foreground and its glyph says it in amber.
+const SEVERITY_WORD: Record<Severity, string | null> = {
+  alarm: "text-destructive",
+  warning: "text-warning",
+  activity: null,
+};
+
 const SEVERITY_TILE: Record<Severity, string> = {
   alarm: TONE_SURFACE.destructive,
   warning: TONE_SURFACE.warning,
@@ -138,7 +146,10 @@ export function Reading({ shown }: { shown: Shown }) {
       <Text
         role="body"
         truncate
-        className={cn(colour && `${colour} font-medium`)}
+        className={cn(
+          severity && SEVERITY_WORD[severity],
+          severity && "font-medium",
+        )}
       >
         {text}
       </Text>
@@ -173,7 +184,11 @@ export function Tile({ shown }: { shown: Shown }) {
         <Text role="meta" truncate>
           {name}
         </Text>
-        <Text role="value" truncate className={cn(colour)}>
+        <Text
+          role="value"
+          truncate
+          className={cn(severity && SEVERITY_WORD[severity])}
+        >
           {value}
         </Text>
       </Stack>
