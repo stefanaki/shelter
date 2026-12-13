@@ -195,6 +195,33 @@ describe("RangeBars", () => {
     ]);
   });
 
+  it("names a row's glyph when it has words for it", () => {
+    render(
+      <RangeBars
+        format={String}
+        rows={[
+          {
+            key: "a",
+            label: "Mon",
+            icon: SunIcon,
+            iconLabel: "Clear",
+            low: 1,
+            high: 2,
+          },
+          { key: "b", label: "Tue", icon: SunIcon, low: 1, high: 2 },
+        ]}
+      />,
+    );
+    const [named, bare] = screen.getAllByRole("row");
+    expect(named!.querySelector("svg")!.getAttribute("aria-label")).toBe(
+      "Clear",
+    );
+    expect(screen.getByRole("img", { name: "Clear" })).toBeTruthy();
+    expect(bare!.querySelector("svg")!.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+  });
+
   it("draws nothing without rows", () => {
     const { container } = render(<RangeBars rows={[]} format={String} />);
     expect(container.innerHTML).toBe("");

@@ -119,6 +119,12 @@ test("the largest card adds the days", () => {
     "Today11°21°",
     "Sat13°20°",
   ]);
+  // Each day's weather is named, not only drawn.
+  expect(
+    screen
+      .getAllByRole("row")
+      .map((r) => r.querySelector("[role=img]")?.getAttribute("aria-label")),
+  ).toEqual(["Partly cloudy", "Light rain"]);
 });
 
 test("a clear night shows the moon", () => {

@@ -6,6 +6,9 @@ interface RangeRow {
   key: string;
   label: ReactNode;
   icon?: IconType;
+  /** What the glyph shows, in words (a day's weather): it names the glyph to a screen
+   * reader, which would else hear the row without it. */
+  iconLabel?: string;
   low: number;
   high: number;
 }
@@ -37,7 +40,9 @@ export function RangeBars({
               {r.label}
             </th>
             <td className="py-1 pr-3">
-              {r.icon ? <Icon icon={r.icon} size="sm" /> : null}
+              {r.icon ? (
+                <Icon icon={r.icon} size="sm" label={r.iconLabel} />
+              ) : null}
             </td>
             <td className="whitespace-nowrap py-1 pr-3 text-right tabular-nums text-muted-foreground">
               {format(r.low)}

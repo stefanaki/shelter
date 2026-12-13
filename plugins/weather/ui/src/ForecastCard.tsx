@@ -127,6 +127,7 @@ function Days({ w, t }: { w: ForecastState; t: Translate }) {
             ? t("weather.today")
             : day.format(new Date(`${d.date}T12:00:00Z`)),
         icon: iconFor(d.code),
+        iconLabel: t(wmoKey(d.code)),
         low: d.min,
         high: d.max,
       }))}
