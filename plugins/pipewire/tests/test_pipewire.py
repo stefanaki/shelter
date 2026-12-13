@@ -582,20 +582,20 @@ class TestPaired:
             }
         ]
 
-    async def test_a_device_bluez_does_not_remove_stays_with_its_output(
+    async def test_a_remove_refused_while_bluez_hangs_keeps_the_output(
         self, hub: Hub, machine: Machine
     ) -> None:
         connection = await started(hub)
-        machine.devices[HEADSET_BT].removable = False
+        headset = machine.devices[HEADSET_BT]
+        headset.removable, headset.answers_info = False, False
 
-        with pytest.raises(OperationFailed, match="could not unpair it") as failed:
+        with pytest.raises(OperationFailed, match="could not unpair it"):
             await forget(hub, HEADSET_BT)
 
-        # The person knows the device by its name.
-        assert HEADSET_BT not in str(failed.value)
+        # info failed, but BlueZ still lists the device: not taken as gone.
+        assert headset.paired
         assert hub.registry.state(HEADSET) is not None
         assert len(await outputs_stored(hub, connection)) == 2
-        assert found(hub).paired == PAIRED
 
     async def test_an_output_whose_device_bluez_forgot_already_is_forgotten(
         self, hub: Hub, machine: Machine
@@ -615,8 +615,11 @@ class TestPaired:
         with pytest.raises(OperationFailed, match=r"org\.bluez\.Error\.Failed") as failed:
             await forget(hub, BUDS_BT)
 
+        # The person knows the device by its name.
         assert BUDS_BT not in str(failed.value)
+        assert "device the device" not in str(failed.value)
         assert machine.devices[BUDS_BT].paired
+        assert found(hub).paired == PAIRED
 
     async def test_a_device_without_a_name_has_none(self, hub: Hub, machine: Machine) -> None:
         machine.devices[NAMELESS_BT] = Device(None)

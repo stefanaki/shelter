@@ -13,7 +13,8 @@ CONNECT_TIMEOUT = 20.0  # bluetoothctl connect and disconnect
 PAIR_TIMEOUT = 40.0
 BT_CONNECTED = re.compile(r"^\s*Connected:\s*yes\s*$", re.MULTILINE)
 BT_PAIRED = re.compile(r"^\s*Paired:\s*yes\s*$", re.MULTILINE)
-MAC = re.compile(r"\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b")
+# An address, and the word "device" before it, as bluetoothctl puts it: "the device" stands.
+MAC = re.compile(r"(?:\b[Dd]evice\s+)?\b[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){5}\b")
 # `pactl subscribe` lines worth a refresh, e.g. "Event 'change' on sink #56".
 CHANGES = (" sink ", " server ", " sink-input ", " card ")
 # `pactl list modules short`: "<index>\tmodule-null-sink\tsink_name=<name> …".
@@ -161,13 +162,26 @@ class PactlSystem:
         try:
             await self._run("bluetoothctl", "remove", address)
         except OperationFailed as err:
+            # The person knows the device by its name, not its address.
+            refused = OperationFailed(MAC.sub("the device", str(err)))
             try:
                 info = await self._run("bluetoothctl", "info", address)
             except OperationFailed:
-                info = ""
+                # info fails too while bluetoothd hangs or the controller is gone: the
+                # device is unknown only when BlueZ's list, which always answers, lacks it.
+                listed = await self._listed()
+                if listed is None or address.upper() in listed:
+                    raise refused from None
+                return
             if BT_PAIRED.search(info):
-                # The person knows the device by its name, not its address.
-                raise OperationFailed(MAC.sub("the device", str(err))) from None
+                raise refused from None
+
+    async def _listed(self) -> str | None:
+        """BlueZ's devices, in upper case; None when bluetoothctl does not answer."""
+        try:
+            return (await self._run("bluetoothctl", "devices")).upper()
+        except OperationFailed:
+            return None
 
     async def bt_trust(self, address: str) -> None:
         await self._run("bluetoothctl", "trust", address)

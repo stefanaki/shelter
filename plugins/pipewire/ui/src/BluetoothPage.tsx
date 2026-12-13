@@ -51,14 +51,16 @@ function Devices({ entity }: { entity: Entity }) {
     void pipewire
       .call(entity.id, "pipewire.bluetooth.scan", {})
       .catch(() => undefined);
-  // A device that gives no name makes an output named in the person's language.
+  // A device that gives no name makes an output named in the person's language; one
+  // that gives a name keeps it, whatever its length, as the hub reads it from BlueZ.
   const add = (address: string, name: string | null) => {
     setAdding(address);
     void pipewire
-      .call(entity.id, "pipewire.bluetooth.add", {
-        address,
-        name: name ?? t("bt.unnamedOutput"),
-      })
+      .call(
+        entity.id,
+        "pipewire.bluetooth.add",
+        name === null ? { address, name: t("bt.unnamedOutput") } : { address },
+      )
       .catch(() => undefined)
       .finally(() => setAdding(null));
   };

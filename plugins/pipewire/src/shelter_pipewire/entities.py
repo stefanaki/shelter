@@ -6,11 +6,13 @@ from shelter_media import Feed, Stream, StreamRequest, StreamSource
 from shelter_media.audio import AudioOutput, AudioOutputState
 
 from shelter_pipewire.bluetooth import BluetoothDevice, PairedDevice
+from shelter_pipewire.commands import COMMAND_TIMEOUT
 from shelter_pipewire.settings import BT_ADDRESS, OutputSettings
 
 MAX_SCAN_SECONDS = 30
 SCAN_LIMIT_SECONDS = MAX_SCAN_SECONDS + 15.0  # and reading what BlueZ knows
 ADD_LIMIT_SECONDS = 90.0  # finding it again, pairing, then connecting
+FORGET_LIMIT_SECONDS = 3 * COMMAND_TIMEOUT  # remove, then info and the device list
 
 
 class Sound(Protocol):
@@ -107,6 +109,7 @@ class Bluetooth(Entity[BluetoothState]):
         "one a cable or a screen reaches keeps that way in.",
         agent=False,
         confirm=True,
+        timeout=FORGET_LIMIT_SECONDS,
     )
     async def forget(self, address: Annotated[str, Field(pattern=BT_ADDRESS)]) -> None:
         await self._adding.forget_bluetooth(address)

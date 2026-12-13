@@ -874,7 +874,8 @@ class Player(Entity[PlayerS]):                     # media.player
   the person's language for a device that gives none); `forget` (`confirm`) unpairs one:
   its output goes with it, unless a cable or a screen still reaches it, which keeps that
   way in. `forget` refuses the only output (`InvalidArguments`) before BlueZ is asked,
-  takes a device BlueZ no longer knows as unpaired already, and saves the settings before
+  takes a device BlueZ no longer knows (one `bluetoothctl devices` does not list) as
+  unpaired already, fails a remove BlueZ refuses (also while it hangs), and saves the settings before
   it changes the entities. A device that gives no name has `name` None (BlueZ's alias for
   it is its address), which the UI words "Unknown device".
 - **The values.** `detail` returns a `MediaDetail`: the `item`, its overview, year, genres,

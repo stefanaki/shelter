@@ -48,6 +48,7 @@ class Device:
     pairable: bool = True  # in pairing mode
     rssi: int = -60
     removable: bool = True
+    answers_info: bool = True  # False: bluetoothd hangs, so `info` times out
 
 
 @dataclass
@@ -263,6 +264,8 @@ class Machine:
             raise OperationFailed(f"bluetoothctl {command} failed: Device {address} not available")
         match command:
             case "info":
+                if not d.answers_info:
+                    raise OperationFailed("bluetoothctl took too long")
                 return "".join(
                     [
                         f"Device {address} (public)\n",

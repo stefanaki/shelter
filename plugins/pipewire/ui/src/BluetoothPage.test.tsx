@@ -86,8 +86,10 @@ test("adding a device pairs it, one device at a time", async () => {
   expect(host.calls[0]).toMatchObject({
     target: BT,
     op: "pipewire.bluetooth.add",
-    args: { address: SONY.address, name: "Sony WH-1000XM5" },
+    args: { address: SONY.address },
   });
+  // A named device's output takes the name BlueZ gives, which the hub reads itself.
+  expect(host.calls[0]!.args).toEqual({ address: SONY.address });
   expect(screen.getByRole("button", { name: "Pairing…" })).toBeTruthy();
   expect(
     (screen.getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled,
