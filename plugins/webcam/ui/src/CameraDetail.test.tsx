@@ -1,4 +1,5 @@
 import { mediaClient } from "@shelter/media/testing";
+import { signalTone } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -139,4 +140,11 @@ test("while no media connection runs there is no photo to take", () => {
     wrapper: mediaClient({ connection: null }),
   });
   expect(screen.queryByRole("button", { name: "Take a photo" })).toBeNull();
+});
+
+test("a camera is toned only as a warning on an error, not while live", () => {
+  const tone = WebcamUi.entities["webcam.camera"].tone;
+  expect(tone(camera({ error: "no device" }))).toEqual(signalTone("warning"));
+  expect(tone(camera({ streaming: true, viewers: 1 }))).toBeNull();
+  expect(tone(camera({}))).toBeNull();
 });
