@@ -17,7 +17,7 @@ import uvicorn
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from shelter_core import Plugin, ShelterError
 
-from shelter import discovery, tailscale
+from shelter import discovery, logs, tailscale
 from shelter.app import create_app, server_config
 from shelter.backup import run_backup
 from shelter.config import Config, Paths, load_config
@@ -100,14 +100,10 @@ def _parser() -> argparse.ArgumentParser:
 def _serve(
     paths: Paths, host: str | None, port: int | None, run: CommandRunner, plugins: Sequence[Plugin]
 ) -> None:
-    logger = logging.getLogger("shelter")
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(levelname)s:     [%(name)s] %(message)s"))
-    logger.addHandler(handler)
     level = os.environ.get("SHELTER_LOG_LEVEL", "INFO").upper()
     if level not in logging.getLevelNamesMapping():
         _fail(f"SHELTER_LOG_LEVEL={level}: use DEBUG, INFO, WARNING or ERROR")
-    logger.setLevel(level)
+    logs.configure(level)
     config = _config(paths)
     # `off` keeps a test hub away from the user's systemd manager.
     match os.environ.get("SHELTER_PROCESSES", "systemd"):
