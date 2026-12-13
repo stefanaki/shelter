@@ -25,6 +25,7 @@ export const mediaUi = {
     [STREAM_SOURCE]: {
       sizes: { min: [3, 2], default: [LIVE_FROM.w, LIVE_FROM.h], max: [8, 6] },
       icon: () => VideoCameraIcon,
+      fill: true,
       card: ({ entity, size }) => (
         <VideoView
           entity={entity}

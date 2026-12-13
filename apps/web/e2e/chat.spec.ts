@@ -208,3 +208,36 @@ test("a socket lost mid-run ends the run, and the next one reopens the channel",
   ).toBeVisible();
   await expect(page.getByLabel("Ask Shelter…")).toBeEnabled();
 });
+
+test("a camera in an answer keeps its cells' height; a light stays as tall as it shows", async ({
+  page,
+}) => {
+  await openShell(page, "/#/chat", {
+    agent: true,
+    cards: true,
+    runs: [
+      savedRun("r0", "Show me the camera and the desk lamp", {
+        reply: "Here they are.",
+        steps: [
+          step(
+            "c0",
+            null,
+            "show",
+            { entities: ["webcam.camera_default", "fixture.desk"] },
+            "shown",
+          ),
+        ],
+        shown: [{ entities: ["webcam.camera_default", "fixture.desk"] }],
+      }),
+    ],
+  });
+  const height = (id: string) =>
+    page
+      .locator(`[data-shown-card="${id}"] [data-card]`)
+      .evaluate((el) => el.getBoundingClientRect().height);
+  // The camera's default size is 3 cells tall: 3 × 5rem and 2 gaps of 1rem.
+  await expect
+    .poll(() => height("webcam.camera_default"))
+    .toBeGreaterThanOrEqual(17 * 16 - 1);
+  await expect.poll(() => height("fixture.desk")).toBeLessThan(11 * 16);
+});

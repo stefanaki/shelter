@@ -39,6 +39,10 @@ export interface EntityUi {
    * for the card frame; null when it does nothing to show. `hexTone`,
    * `kelvinTone` and `signalTone` make one. */
   tone?(entity: Entity): Tone | null;
+  /** The card's body fills the space it is given and has no height of its own (a live
+   * picture). Where a card is sized to its content (the chat), such a card takes its
+   * default size's cells instead. */
+  fill?: boolean;
   /** The card's body at `size`. Taller content scrolls inside the frame's body (docs/ui.md
    * §5). */
   card?(props: { entity: Entity; size: CardSize }): ReactNode;

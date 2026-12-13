@@ -257,6 +257,7 @@ export default {
       sizes: { min: [2, 2], default: [3, 2], max: [4, 4] },
       icon: (entity) => LightbulbIcon,       // Phosphor component for the frame and the catalog
       tone: (entity) => lightTone(entity),   // optional: what it is doing, as a colour or a signal (U19)
+      fill: true,                            // optional: the body fills its space, with no height of its own (a camera)
       card: ({ entity, size }) => …,         // the body only (U6); size is {w, h} in cells
       detail: ({ entity, close, at }) => …,  // optional: full controls in the ResponsiveDialog; close() closes it; at: its Place opened at
       detailSize: "fixed",                   // optional: the detail's `size`; `fit` by default
@@ -861,7 +862,9 @@ render with the SDK's `Markdown`.
   type's default width (`cardBox`, narrowed to the message on a phone) and no taller than
   what it shows (the frame's `onMeasure`), at most its cells' height, past which its body
   scrolls. An answer is not a grid, so unlike the dashboard's (U26) its card need not hold
-  its cells' height. The agent shows what it read with `state` too (architecture §7.1), so
+  its cells' height. An entry that fills its space (`fill`: a stream source's live picture)
+  has no height of its own and would shrink to a strip, so it takes its default size's
+  cells' height instead. The agent shows what it read with `state` too (architecture §7.1), so
   "the week's weather" comes with the weather card.
 - A step's line is `stepLabel` of its `{target, op, args}`; an agent's own tool has no
   target. A confirmation shows the call as `op target args`.

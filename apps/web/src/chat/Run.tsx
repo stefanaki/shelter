@@ -143,15 +143,19 @@ function Step({ step }: { step: ChatStep }) {
 
 /** An entity `show` put in the answer: its card in the shell's frame, at the type's default
  * width (narrowed to the message on a phone) and no taller than what it shows, at most its
- * cells' height, past which its body scrolls. An answer is not a grid: a short card leaves
+ * cells' height, past which its body scrolls; an entry that fills its space (`fill`, a
+ * camera) takes its cells' height. An answer is not a grid: a short card leaves
  * no hole there, so it need not hold its cells' height as the dashboard's cards do (U26). */
 function ShownCard({ id }: { id: string }) {
   const entity = useHub((s) => s.entities[id]);
   const found = useEntityEntry(entity);
   const [content, setContent] = useState<number | null>(null);
   if (!entity) return null;
-  const size = defaultSize(found.status === "ready" ? found.entry : null);
+  const entry = found.status === "ready" ? found.entry : null;
+  const size = defaultSize(entry);
   const box = cardBox(size);
+  // A picture has no height of its own: measured, it would shrink to a strip.
+  const fills = entry?.fill === true;
   return (
     <div
       className="max-w-full"
@@ -159,10 +163,14 @@ function ShownCard({ id }: { id: string }) {
       style={{
         width: box.width,
         maxHeight: box.height,
-        height: content ?? box.height,
+        height: fills ? box.height : (content ?? box.height),
       }}
     >
-      <CardFrame entity={entity} size={size} onMeasure={setContent} />
+      <CardFrame
+        entity={entity}
+        size={size}
+        onMeasure={fills ? undefined : setContent}
+      />
     </div>
   );
 }
