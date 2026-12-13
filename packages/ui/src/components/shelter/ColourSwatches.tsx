@@ -1,4 +1,5 @@
 import { PlusIcon } from "@phosphor-icons/react";
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useEffect, useRef, type RefObject } from "react";
 import {
   colourName,
@@ -57,24 +58,32 @@ export function ColourSwatches({
     selected === null
       ? null
       : (colours.find((c) => sameColour(c.hex, selected))?.hex ?? null);
+  // Two swatches may share a colour, so each is its place.
+  const at = colours.findIndex((c) => c.hex === chosen);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <div
-        role="radiogroup"
+      {/* One Tab stop; the arrows move the choice (the ARIA radio group). */}
+      <RadioGroupPrimitive.Root
         aria-label={label}
+        value={at < 0 ? "" : String(at)}
+        onValueChange={(i) => {
+          const c = colours[Number(i)];
+          if (c) onSelect(c.hex);
+        }}
+        disabled={disabled}
+        orientation="horizontal"
         className="flex min-w-0 flex-wrap gap-2"
       >
         {colours.map(({ hex, label: name }, i) => (
           <Swatch
             key={`${i}-${hex}`}
+            value={String(i)}
             colour={hex}
             name={name}
-            selected={hex === chosen}
-            disabled={disabled}
-            onSelect={() => onSelect(hex)}
+            selected={i === at}
           />
         ))}
-      </div>
+      </RadioGroupPrimitive.Root>
       {custom && (
         <CustomSwatch
           // A colour the swatches do not hold is the custom one's.
@@ -106,27 +115,21 @@ function named(colours: readonly NamedColour[], t: ReturnType<typeof useSdkT>) {
 }
 
 function Swatch({
+  value,
   colour,
   name,
   selected,
-  disabled,
-  onSelect,
 }: {
+  value: string;
   colour: string;
   name: string;
   selected: boolean;
-  disabled?: boolean;
-  onSelect(): void;
 }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
+    <RadioGroupPrimitive.Item
+      value={value}
       aria-label={name}
       title={name}
-      disabled={disabled}
-      onClick={onSelect}
       className={cn(
         "h-8 w-8 rounded-full border-2 border-border transition-transform disabled:opacity-50",
         selected && "border-foreground",
@@ -140,7 +143,7 @@ function Swatch({
 
 /** Calls `onPick` with a colour input's value once its picker closes. React's onChange
  * fires on every move; the native change event fires on the close. */
-export function usePicked(
+function usePicked(
   input: RefObject<HTMLInputElement | null>,
   onPick: (colour: string) => void,
 ) {

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { SunIcon } from "@phosphor-icons/react";
 import { describe, expect, it, vi } from "vitest";
 import { entity, fakeHost } from "../../testing";
@@ -325,6 +331,31 @@ describe("ColourSwatches", () => {
     ]);
     fireEvent.click(screen.getByRole("radio", { name: "Green" }));
     expect(onSelect).toHaveBeenCalledWith("#00ff00");
+  });
+
+  it("is one Tab stop, and the arrow keys move the choice", async () => {
+    const onSelect = vi.fn();
+    fakeHost();
+    render(
+      <>
+        <button>Before</button>
+        <ColourSwatches label="Colour" selected="#ffc95a" onSelect={onSelect} />
+        <button>After</button>
+      </>,
+    );
+    // One Tab stop: the group, which hands the focus to the chosen swatch.
+    const group = screen.getByRole("radiogroup", { name: "Colour" });
+    const stops = [...document.querySelectorAll("[tabindex]")].filter(
+      (e) => e.getAttribute("tabindex") === "0",
+    );
+    expect(stops).toEqual([group]);
+    const gold = screen.getByRole("radio", { name: "Gold" });
+    act(() => group.focus());
+    expect(document.activeElement).toBe(gold);
+    fireEvent.keyDown(gold, { key: "ArrowRight" });
+    const green = screen.getByRole("radio", { name: "Green" });
+    await waitFor(() => expect(document.activeElement).toBe(green));
+    expect(onSelect).toHaveBeenCalledWith("#6fdc8c");
   });
 
   it("tells apart two colours of one name by their place", () => {
