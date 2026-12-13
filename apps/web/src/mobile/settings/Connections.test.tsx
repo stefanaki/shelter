@@ -521,20 +521,15 @@ test("an entity is shown to guests, hidden, or left to the plugin", async () => 
   await screen.findByText("TP-Link Tapo");
   press("What guests see", row("TP-Link Tapo"));
   const dialog = await screen.findByRole("dialog");
-  expect(
-    within(dialog).getByRole("combobox", { name: "Guests and Strip" })
-      .textContent,
-  ).toBe("Hidden");
-  expect(
-    within(dialog).getByRole("combobox", { name: "Guests and Desk lamp" })
-      .textContent,
-  ).toBe("Plugin's choice");
+  const guests = (name: string) =>
+    within(screen.getByRole("radiogroup", { name: `Guests and ${name}` }));
+  const picked = (name: string) =>
+    guests(name).getByRole("radio", { checked: true }).textContent;
+  expect(picked("Strip")).toBe("Hidden");
+  expect(picked("Desk lamp")).toBe("Plugin's choice");
+  expect(within(dialog).queryByRole("combobox")).toBeNull();
 
-  fireEvent.keyDown(
-    within(dialog).getByRole("combobox", { name: "Guests and Desk lamp" }),
-    { key: "Enter" },
-  );
-  fireEvent.click(await screen.findByRole("option", { name: "Hidden" }));
+  fireEvent.click(guests("Desk lamp").getByRole("radio", { name: "Hidden" }));
   await waitFor(() =>
     expect(changes()).toMatchObject([
       {
@@ -544,20 +539,12 @@ test("an entity is shown to guests, hidden, or left to the plugin", async () => 
     ]),
   );
 
-  fireEvent.keyDown(
-    screen.getByRole("combobox", { name: "Guests and Strip" }),
-    { key: "Enter" },
-  );
   fireEvent.click(
-    await screen.findByRole("option", { name: "Plugin's choice" }),
+    guests("Strip").getByRole("radio", { name: "Plugin's choice" }),
   );
   await waitFor(() => expect(changes()).toHaveLength(2));
   expect(changes()[1]!.args).toEqual({ entity: "tapo.strip", guests: null });
-  await waitFor(() =>
-    expect(
-      screen.getByRole("combobox", { name: "Guests and Strip" }).textContent,
-    ).toBe("Plugin's choice"),
-  );
+  await waitFor(() => expect(picked("Strip")).toBe("Plugin's choice"));
 });
 
 const spotify = (extra: Partial<ConnectionAdminOut> = {}) =>

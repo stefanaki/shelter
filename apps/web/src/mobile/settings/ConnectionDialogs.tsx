@@ -8,6 +8,7 @@ import type {
   Suggest,
 } from "@shelter/sdk";
 import {
+  Choices,
   FormDialog,
   IconButton,
   labelOf,
@@ -287,33 +288,21 @@ export function GuestsDialog(props: {
               meta={
                 e.guests ? t("settings.guestsNow") : t("settings.ownersNow")
               }
-              actions={
-                <Select
-                  value={choiceOf(e)}
-                  onValueChange={(v) => {
-                    if (isGuests(v)) void choose(local(e), v);
-                  }}
-                >
-                  <SelectTrigger
-                    className="w-36"
-                    aria-label={t("settings.guestsFor", { name: e.name })}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="plugin">
-                      {t("settings.guestsPlugin")}
-                    </SelectItem>
-                    <SelectItem value="shown">
-                      {t("settings.guestsShown")}
-                    </SelectItem>
-                    <SelectItem value="hidden">
-                      {t("settings.guestsHidden")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              }
-            />
+            >
+              <Choices
+                label={t("settings.guestsFor", { name: e.name })}
+                selected={choiceOf(e)}
+                choices={[
+                  { id: "plugin", label: t("settings.guestsPlugin") },
+                  { id: "shown", label: t("settings.guestsShown") },
+                  { id: "hidden", label: t("settings.guestsHidden") },
+                ]}
+                onSelect={(v) => {
+                  if (isGuests(v) && v !== choiceOf(e))
+                    void choose(local(e), v);
+                }}
+              />
+            </ListRow>
           ))}
           {stale.map((key) => (
             <ListRow
