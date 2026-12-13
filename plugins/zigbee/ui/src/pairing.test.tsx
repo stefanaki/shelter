@@ -230,7 +230,7 @@ describe("the join window", () => {
 
     const arc = container.querySelector<HTMLElement>("[data-ring=arc]")!;
     const halo = container.querySelector("[data-ring=halo]")!;
-    expect(arc.dataset.tone).toBe("warning");
+    expect(arc.dataset.status).toBe("warning");
     expect(arc.style.background).toContain("var(--warning)");
     expect(
       halo
@@ -246,7 +246,7 @@ describe("the join window", () => {
     await settle();
 
     const arc = container.querySelector<HTMLElement>("[data-ring=arc]")!;
-    expect(arc.dataset.tone).toBe("success");
+    expect(arc.dataset.status).toBe("success");
     expect(arc.style.background).toContain("var(--success) 0.5turn");
   });
 

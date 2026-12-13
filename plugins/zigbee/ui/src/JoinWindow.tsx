@@ -261,7 +261,7 @@ function CountdownRing({ open, left }: { open: boolean; left: number }) {
       <span
         aria-hidden
         data-ring="arc"
-        data-tone={tone}
+        data-status={tone}
         className="absolute inset-0 rounded-full [mask:radial-gradient(farthest-side,transparent_calc(100%-0.5rem),black_calc(100%-0.5rem))]"
         style={{
           background: `conic-gradient(var(--${tone}) ${share}turn, var(--muted) 0)`,
