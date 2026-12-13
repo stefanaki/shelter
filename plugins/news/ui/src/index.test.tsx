@@ -472,3 +472,15 @@ test("labels are in Greek too", () => {
   expect(screen.getByRole("tab", { name: "Όλα" })).toBeTruthy();
   expect(screen.getByText(/BBC · 1 ώρ\./)).toBeTruthy();
 });
+
+test("a group is faintly toned while it has something new, and not once it is read", () => {
+  const world = feed("news.world", "World", WORLD);
+  expect(FEED.tone(world)).toBeNull(); // never shown here
+  seen({ "news.world": 4 });
+  const fresh = FEED.tone(world);
+  expect(fresh?.level).toBeLessThan(0.5);
+  seen({ "news.world": 4 }, [WORLD[0]!.link, WORLD[1]!.link]);
+  expect(FEED.tone(world)).toBeNull();
+  seen({ "news.world": 0 });
+  expect(FEED.tone(world)).toBeNull();
+});

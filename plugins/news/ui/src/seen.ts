@@ -1,4 +1,4 @@
-import { stateOf, type Entity } from "@shelter/sdk";
+import { stateOf, type ColourTone, type Entity } from "@shelter/sdk";
 import { useEffect, useState } from "react";
 import type { Article, FeedState } from "./types.gen";
 
@@ -116,4 +116,14 @@ export function marksOf(
       if (timeOf(a) > shown && !read.has(a.link)) fresh.add(a.link);
   }
   return { read, fresh };
+}
+
+// Something to read, not something on: a faint blue, the scheme's `info`.
+const FRESH: ColourTone = { rgb: [96, 165, 250], level: 0.35 };
+
+/** A faint tone while the group has items this device has not shown or read; read from
+ * this device's record when the card draws. */
+export function feedTone(entity: Entity): ColourTone | null {
+  const seen = load();
+  return marksOf([entity], seen.shown, seen).fresh.size > 0 ? FRESH : null;
 }
