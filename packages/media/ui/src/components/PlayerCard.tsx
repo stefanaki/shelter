@@ -92,7 +92,7 @@ export function PlayerCard({
           <IconButton
             icon={paused ? PlayIcon : PauseIcon}
             label={paused ? t("media.resumeShort") : t("media.pause")}
-            variant="secondary"
+            variant="outline"
             onClick={toggle}
           />
         ) : null}
