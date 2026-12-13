@@ -30,6 +30,7 @@ import {
 import { EscapeTakersContext, useEscapeTakers } from "./dialog-escape";
 import { IconButton } from "./IconButton";
 import { MD_UP, useMediaQuery } from "./media-query";
+import { HeadingLevel } from "./Page";
 import { ScrollRegion } from "./ScrollRegion";
 
 export interface ResponsiveDialogProps {
@@ -159,7 +160,10 @@ export function ResponsiveDialog({
           <ScrollRegion data-scroll="dialog">
             <div ref={body} className={cn("px-6", footer ? "pb-4" : "pb-6")}>
               <EscapeTakersContext.Provider value={escape.takers}>
-                {children}
+                {/* Under the dialog's title, its h2. */}
+                <HeadingLevel.Provider value={3}>
+                  {children}
+                </HeadingLevel.Provider>
               </EscapeTakersContext.Provider>
             </div>
           </ScrollRegion>
@@ -194,7 +198,9 @@ export function ResponsiveDialog({
         >
           <div ref={body}>
             <EscapeTakersContext.Provider value={escape.takers}>
-              {children}
+              <HeadingLevel.Provider value={3}>
+                {children}
+              </HeadingLevel.Provider>
             </EscapeTakersContext.Provider>
           </div>
         </div>

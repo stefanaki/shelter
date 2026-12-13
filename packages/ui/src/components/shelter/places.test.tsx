@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { PageRouteContext, type PageRoute } from "../../host";
 import { fakeHost } from "../../testing";
 import { Breadcrumbs } from "./Breadcrumbs";
-import { PageHeader } from "./Page";
+import { Page, PageHeader, Section } from "./Page";
+import { ResponsiveDialog } from "./ResponsiveDialog";
 
 function route(back = vi.fn()): PageRoute {
   return {
@@ -86,7 +87,8 @@ describe("Breadcrumbs and PageHeader", () => {
         />
       </PageRouteContext.Provider>,
     );
-    const heading = screen.getByRole("heading", { name: "Season 2" });
+    // An h2: the shell's header holds the view's h1.
+    const heading = screen.getByRole("heading", { name: "Season 2", level: 2 });
     expect(
       screen
         .getByRole("navigation", { name: "Where you are" })
@@ -94,5 +96,46 @@ describe("Breadcrumbs and PageHeader", () => {
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(back).toHaveBeenCalledWith(["item", "tp"]);
+  });
+});
+
+describe("headings", () => {
+  it("head a page's sections under the shell's h1, or under its PageHeader's title", () => {
+    fakeHost();
+    const { rerender } = render(
+      <Page width="content">
+        <Section title="Usage">
+          <Section title="Nodes" />
+        </Section>
+      </Page>,
+    );
+    expect(screen.getByRole("heading", { name: "Usage" }).tagName).toBe("H2");
+    expect(screen.getByRole("heading", { name: "Nodes" }).tagName).toBe("H3");
+
+    rerender(
+      <Page width="content">
+        <PageHeader title="Morning" />
+        <Section title="Usage">
+          <Section title="Nodes" />
+        </Section>
+      </Page>,
+    );
+    expect(screen.getByRole("heading", { name: "Morning" }).tagName).toBe("H2");
+    expect(screen.getByRole("heading", { name: "Usage" }).tagName).toBe("H3");
+    expect(screen.getByRole("heading", { name: "Nodes" }).tagName).toBe("H4");
+    expect(screen.queryAllByRole("heading", { level: 1 })).toEqual([]);
+  });
+
+  it("head a dialog's sections under its title", () => {
+    fakeHost();
+    render(
+      <ResponsiveDialog open onOpenChange={() => {}} title="Desk lamp">
+        <Section title="Colour" />
+      </ResponsiveDialog>,
+    );
+    expect(screen.getByRole("heading", { name: "Desk lamp" }).tagName).toBe(
+      "H2",
+    );
+    expect(screen.getByRole("heading", { name: "Colour" }).tagName).toBe("H3");
   });
 });

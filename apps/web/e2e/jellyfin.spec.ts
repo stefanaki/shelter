@@ -94,7 +94,7 @@ test("the hero resumes its film on the screen chosen; More info opens it, Home s
 
   await hero.getByRole("button", { name: "More info" }).click();
   await expect(
-    lib.getByRole("heading", { name: "The 400 Blows", level: 1 }),
+    lib.getByRole("heading", { name: "The 400 Blows", level: 2 }),
   ).toBeVisible();
   await expect(
     lib

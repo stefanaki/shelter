@@ -1,5 +1,11 @@
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { usePageRoute } from "../../hooks";
 import { useSdkT } from "../../i18n";
 import { cn } from "../../lib/utils";
@@ -18,6 +24,13 @@ export const PAGE_WIDTH: Record<PageWidth, string> = {
   full: "max-w-none",
 };
 
+/** The level a `Section`'s heading takes where it is: 2 under the shell's `h1` (the view's
+ * title), one more under a `PageHeader`'s title, a dialog's title or another section's. */
+export const HeadingLevel = createContext(2);
+
+/** Tells the page its `PageHeader` is there, so its sections head under the title. */
+const PageHeaded = createContext<(headed: boolean) => void>(() => undefined);
+
 /** The page container: one of the three widths, with the page's padding. Every page names
  * its width; there is no default. */
 export function Page({
@@ -27,6 +40,7 @@ export function Page({
   width: PageWidth;
   children?: ReactNode;
 }) {
+  const [headed, setHeaded] = useState(false);
   return (
     <div
       data-page-width={width}
@@ -35,7 +49,11 @@ export function Page({
         PAGE_WIDTH[width],
       )}
     >
-      {children}
+      <PageHeaded.Provider value={setHeaded}>
+        <HeadingLevel.Provider value={headed ? 3 : 2}>
+          {children}
+        </HeadingLevel.Provider>
+      </PageHeaded.Provider>
     </div>
   );
 }
@@ -51,7 +69,8 @@ interface PageHeaderProps {
   back?: string[];
 }
 
-/** The page's title and its actions; for a sub-view, its breadcrumbs and Back. */
+/** The page's title and its actions; for a sub-view, its breadcrumbs and Back. Its title is
+ * an `h2`: the shell's header holds the view's `h1`. */
 export function PageHeader({
   title,
   description,
@@ -61,6 +80,12 @@ export function PageHeader({
 }: PageHeaderProps) {
   const t = useSdkT();
   const route = usePageRoute();
+  const headed = useContext(PageHeaded);
+  // Before the first paint, so the page's sections never show a level they then leave.
+  useLayoutEffect(() => {
+    headed(true);
+    return () => headed(false);
+  }, [headed]);
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {crumbs ? <Breadcrumbs crumbs={crumbs} /> : null}
@@ -75,7 +100,7 @@ export function PageHeader({
                 onClick={() => route.back(back)}
               />
             ) : null}
-            <h1 className="truncate text-xl font-semibold">{title}</h1>
+            <h2 className="truncate text-xl font-semibold">{title}</h2>
           </div>
           {description ? (
             <p className="text-sm text-muted-foreground">{description}</p>
@@ -89,7 +114,10 @@ export function PageHeader({
   );
 }
 
-/** A titled part of a page or a detail view. */
+const HEADINGS = ["h2", "h3", "h4", "h5", "h6"] as const;
+
+/** A titled part of a page or a detail view, its heading a level under the one it is in
+ * (`HeadingLevel`). */
 export function Section({
   title,
   actions,
@@ -99,19 +127,25 @@ export function Section({
   actions?: ReactNode;
   children?: ReactNode;
 }) {
+  const level = useContext(HeadingLevel);
+  const Heading = HEADINGS[Math.min(Math.max(level, 2), 6) - 2] ?? "h6";
   return (
     <section className="flex min-w-0 flex-col gap-3">
       {title || actions ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
           {title ? (
-            <h2 className="truncate text-base font-medium">{title}</h2>
+            <Heading className="truncate text-base font-medium">
+              {title}
+            </Heading>
           ) : (
             <span />
           )}
           {actions}
         </div>
       ) : null}
-      {children}
+      <HeadingLevel.Provider value={level + 1}>
+        {children}
+      </HeadingLevel.Provider>
     </section>
   );
 }
