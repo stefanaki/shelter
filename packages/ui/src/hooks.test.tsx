@@ -27,6 +27,25 @@ test("entities of a type include those of the types below it, in the hub's order
   expect(screen.getByText("spotify.pc lgtv.tv")).toBeTruthy();
 });
 
+test("entities by id, in their order, leaving out one this client does not see", () => {
+  const host = fakeHost([PLAYER, LAMP, TV]);
+  let draws = 0;
+  function Ids({ ids }: { ids: readonly string[] }) {
+    draws += 1;
+    const found = useEntities(ids);
+    return <p>{found.map((e) => e.name).join(" ") || "none"}</p>;
+  }
+  render(<Ids ids={["lgtv.tv", "gone.x", "tapo.lamp"]} />);
+  expect(screen.getByText(`${TV.name} ${LAMP.name}`)).toBeTruthy();
+
+  // Another entity's change draws nothing again.
+  const before = draws;
+  act(() => host.setValue("spotify.pc", { state: "paused" }));
+  expect(draws).toBe(before);
+  act(() => host.setValue("tapo.lamp", { on: false }));
+  expect(draws).toBe(before + 1);
+});
+
 test("entities of a connection", () => {
   fakeHost([PLAYER, LAMP, TV]);
   render(<Names connection="tapo" />);

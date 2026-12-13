@@ -285,8 +285,9 @@ export default {
   reaches. `useHost(selector)` reads the store in a component and `hostState()` outside
   one.
 - **Entities and calls.** `useEntity`, `useEntities` (by type, a type below it counting, by
-  connection, or by a predicate, which must be a stable function) and `stateOf` read what
-  the hub sent; `isLive(entity)` says its state is the plugin's own, not one restored after
+  connection, by a predicate, which must be a stable function, or by a list of ids, in its
+  order, leaving out those this client does not see; a change to another entity draws
+  nothing again) and `stateOf` read what the hub sent; `isLive(entity)` says its state is the plugin's own, not one restored after
   a restart. `operations<Ops>()` gives `call` and
   `useQuery` typed by the package's generated operations map (`types.gen.ts`, written by
   `make typegen`): an operation id with its arguments and its result, so a wrong argument is

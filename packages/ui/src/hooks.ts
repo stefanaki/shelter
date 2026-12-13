@@ -28,16 +28,31 @@ function matches(e: Entity, filter: EntityFilter): boolean {
   );
 }
 
-/** Entities matching `filter`, in the hub's order. Pass a stable filter function. */
-export function useEntities(filter: EntityFilter): Entity[] {
+/** Entities matching `filter`, in the hub's order; or the entities of `ids`, in their
+ * order, leaving out any this client does not see. Pass a stable filter function. A change
+ * to another entity draws nothing again. */
+export function useEntities(
+  filter: EntityFilter | readonly string[],
+): Entity[] {
   return useHost(
-    useShallow((s: HostState) =>
-      s.order.flatMap((id) => {
+    useShallow((s: HostState) => {
+      if (isIds(filter))
+        return filter.flatMap((id) => {
+          const e = s.entities[id];
+          return e ? [e] : [];
+        });
+      return s.order.flatMap((id) => {
         const e = s.entities[id];
         return e && matches(e, filter) ? [e] : [];
-      }),
-    ),
+      });
+    }),
   );
+}
+
+function isIds(
+  filter: EntityFilter | readonly string[],
+): filter is readonly string[] {
+  return Array.isArray(filter);
 }
 
 export function useRole(): Role | null {
