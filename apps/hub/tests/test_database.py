@@ -352,3 +352,22 @@ async def test_v2s_tables_cannot_come_back_by_a_downgrade(db: Database, tmp_path
 
     with pytest.raises(NotImplementedError, match="only from a backup"):
         command.downgrade(config, "0006")
+
+
+async def test_a_database_at_0008_opens_and_keeps_its_last_states(tmp_path: Path) -> None:
+    path = tmp_path / "shelter.db"
+    migrate_to(path, "0008")
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute(
+            "INSERT INTO last_states VALUES"
+            " ('tapo.plug', '{\"on\": true}', 9.0, '[\"tapo.plug\"]', 'Plug', 0, 8.0)"
+        )
+        connection.commit()
+
+    db = await Database.open(path)
+    try:
+        assert await LastStates(db).load() == [
+            StoredState("tapo.plug", "Plug", ("tapo.plug",), False, {"on": True}, 9.0)
+        ]
+    finally:
+        await db.close()
