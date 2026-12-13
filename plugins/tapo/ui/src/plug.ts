@@ -1,4 +1,12 @@
-import { operations, stateOf, useRole, type Entity } from "@shelter/sdk";
+import {
+  operations,
+  powerTone,
+  signalTone,
+  stateOf,
+  useRole,
+  type Entity,
+  type Tone,
+} from "@shelter/sdk";
 import type { PlugState, TapoOperations, TapoPlugSetArgs } from "./types.gen";
 
 export const tapo = operations<TapoOperations>();
@@ -41,4 +49,12 @@ export function usePlug(entity: Entity): Plug | null {
 
 export function canSwitch(v: PlugState): boolean {
   return !(v.kept_on && v.on);
+}
+
+/** An overload is a warning, whether it cut the plug off or not; a plug that is on is warm,
+ * by what it draws. */
+export function plugTone(entity: Entity): Tone | null {
+  const v = stateOf<PlugState>(entity);
+  if (v?.overloaded) return signalTone("warning");
+  return v?.on ? powerTone(v.power) : null;
 }

@@ -1,5 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { CardSizes, EntityUi } from "@shelter/sdk";
+import {
+  powerTone,
+  signalTone,
+  type CardSizes,
+  type EntityUi,
+} from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import TapoUi from "./index";
@@ -174,5 +179,17 @@ test("the detail charts the plug's history and asks again for another range", as
       "tapo.plug.power_history",
       { range: "7d" },
     ]),
+  );
+});
+
+test("a plug that is on is warm by what it draws; off, none; overloaded, a warning", () => {
+  const tone = PLUG_UI.tone!;
+  const plug = (value: Partial<PlugState>) =>
+    entity(ID, "tapo.plug", { ...MACHINES, ...value });
+  expect(tone(plug({}))).toEqual(powerTone(181.7));
+  expect(tone(plug({ power: null }))).toEqual(powerTone());
+  expect(tone(plug({ on: false }))).toBeNull();
+  expect(tone(plug({ on: false, overloaded: true }))).toEqual(
+    signalTone("warning"),
   );
 });
