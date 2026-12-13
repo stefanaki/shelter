@@ -11,7 +11,7 @@ export {
 } from "./client";
 export { media } from "./operations";
 export { imageUrl, liveUrl, useImageUrl, type LivePart } from "./routes";
-export { playerTone } from "./tone";
+export { outputTone, playerTone } from "./tone";
 export { useMediaT } from "./messages";
 export {
   LIST_CACHE_MS,
