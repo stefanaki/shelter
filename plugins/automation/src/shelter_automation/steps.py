@@ -10,6 +10,10 @@ class StepOperation(BaseModel):
     id: str
     description: str
     targets: list[str] = Field(description="The entities or connections it may target now")
+    names: dict[str, str] = Field(
+        default_factory=dict,
+        description="Each connection among the targets by id, named as its settings name it",
+    )
     form: FormSpec = Field(description="The form of its arguments")
 
 
@@ -28,17 +32,28 @@ def refusal(spec: OperationSpec) -> str | None:
 
 
 def step_operations(catalog: Catalog) -> list[StepOperation]:
-    """The actions shown in forms that a step may use, by id."""
-    return [
-        StepOperation(
-            id=spec.id,
-            description=spec.meta.description,
-            targets=_targets(catalog, spec.id),
-            form=catalog.form(spec.id),
+    """The actions shown in forms that a step may use, by id. An entity target is named by
+    the UI, which has every entity; a connection is named here, as the hub names it."""
+    connections = {
+        connection: name
+        for plugin in catalog.plugins()
+        for connection, name in plugin.names.items()
+    }
+    operations: list[StepOperation] = []
+    for spec in catalog.operations():
+        if spec.meta.kind != "action" or refusal(spec) is not None:
+            continue
+        targets = _targets(catalog, spec.id)
+        operations.append(
+            StepOperation(
+                id=spec.id,
+                description=spec.meta.description,
+                targets=targets,
+                names={t: connections[t] for t in targets if t in connections},
+                form=catalog.form(spec.id),
+            )
         )
-        for spec in catalog.operations()
-        if spec.meta.kind == "action" and refusal(spec) is None
-    ]
+    return operations
 
 
 def _targets(catalog: Catalog, op: str) -> list[str]:

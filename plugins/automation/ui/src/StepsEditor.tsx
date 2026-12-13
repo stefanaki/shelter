@@ -6,7 +6,6 @@ import {
   List,
   ListRow,
   Section,
-  stepLabel,
   Text,
   useHost,
   type IssueOut,
@@ -23,7 +22,7 @@ import { useState } from "react";
 import {
   automation,
   isDelay,
-  STEP_LABEL,
+  stepTitle,
   type Step,
   type StepRefusal,
 } from "./automations";
@@ -84,32 +83,28 @@ export function StepsEditor(props: {
             <ListRow
               key={i}
               wrap
-              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepLabel(s, entities, STEP_LABEL)}`}
+              title={`${i + 1}. ${isDelay(s) ? t("auto.wait", { seconds: s.delay }) : stepTitle(s, offered.data ?? [], entities, t)}`}
               actions={
                 <>
                   <IconButton
                     icon={PencilSimpleIcon}
-                    size="sm"
                     label={t("auto.edit")}
                     onClick={() => setEditing({ at: i, step: s })}
                   />
                   <IconButton
                     icon={ArrowUpIcon}
-                    size="sm"
                     label={t("auto.up")}
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
                   />
                   <IconButton
                     icon={ArrowDownIcon}
-                    size="sm"
                     label={t("auto.down")}
                     disabled={i === steps.length - 1}
                     onClick={() => move(i, 1)}
                   />
                   <IconButton
                     icon={XIcon}
-                    size="sm"
                     label={t("auto.remove")}
                     onClick={() => onChange(steps.filter((_, j) => j !== i))}
                   />
@@ -122,7 +117,6 @@ export function StepsEditor(props: {
       <Inline gap={2} wrap>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => setEditing({ at: "new", step: null })}
         >
           <PlusIcon aria-hidden />
@@ -130,7 +124,6 @@ export function StepsEditor(props: {
         </Button>
         <Button
           variant="outline"
-          size="sm"
           onClick={() => setEditing({ at: "new", step: { delay: NEW_WAIT_S } })}
         >
           <TimerIcon aria-hidden />

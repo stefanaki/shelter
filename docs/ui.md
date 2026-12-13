@@ -740,9 +740,16 @@ desktop / tablet (md and up)                 phone
   target takes it. The name, triggers and conditions are labelled inputs on the draft, each
   trigger and condition a `ListRow` holding its fields. An event trigger picks an entity
   that emits events, one of its types' events (`automation.events`), and the fields it must
-  match, from the paths of the event's schema. The editor names each entity option "Name
-  (id)", and adds a stored action, target or choice the options lack (of a stopped
-  connection), so an untouched step saves as it was. When `automation.save` refuses a
+  match, from the paths of the event's schema. No id shows in the editor: an action is the
+  first clause of its description ("Change a light"), an entity its name (with its kind when
+  another shares the name: "Kitchen (light)"), and a connection target the hub's name for it
+  (`StepOperation.names`: "Notes · 2"), in the pickers and in each step's line ("1. Change a
+  light · Desk lamp · on · brightness 40"). It adds a stored action, target or choice the
+  options lack (of a stopped connection), so an untouched step saves as it was: an action by
+  the last part of its id ("Ping"), an entity or a target as "Unknown device". While Save is
+  disabled, a line beside it (its description) says what the draft still needs: a name,
+  finished triggers or conditions, a step. A row's buttons (change, move up and down,
+  remove) and the add buttons are full size, for a finger. When `automation.save` refuses a
   step's arguments, the editor opens that step's dialog with the issues on their fields.
 - Owner-only operations with `confirm` ask through `ConfirmDialog`.
 

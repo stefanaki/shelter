@@ -111,7 +111,6 @@ function Items<T>(props: {
           actions={
             <IconButton
               icon={XIcon}
-              size="sm"
               label={t("auto.remove")}
               onClick={() => onChange(items.filter((_, j) => j !== i))}
             />
@@ -133,12 +132,7 @@ function Adders<K extends string>(props: {
   return (
     <Inline gap={2} wrap>
       {props.kinds.map((k) => (
-        <Button
-          key={k.id}
-          variant="outline"
-          size="sm"
-          onClick={() => props.onAdd(k.id)}
-        >
+        <Button key={k.id} variant="outline" onClick={() => props.onAdd(k.id)}>
           <PlusIcon aria-hidden />
           {k.label}
         </Button>

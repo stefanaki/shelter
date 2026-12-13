@@ -389,11 +389,13 @@ function EntitySelect(props: {
           </SelectTrigger>
           <SelectContent>
             {missing && (
-              <SelectItem value={props.value}>{props.value}</SelectItem>
+              <SelectItem value={props.value}>
+                {t("auto.unknownDevice")}
+              </SelectItem>
             )}
             {options.map((e) => (
               <SelectItem key={e.id} value={e.id}>
-                {e.name} ({e.id})
+                {entityOption(e, options)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -574,7 +576,6 @@ function Matches({
           </Grid>
           <IconButton
             icon={XIcon}
-            size="sm"
             label={t("auto.remove")}
             onClick={() =>
               onChange({
@@ -589,7 +590,6 @@ function Matches({
         <Inline>
           <Button
             variant="outline"
-            size="sm"
             onClick={() =>
               onChange({ ...tr, match: { ...match, [unused[0]!]: "" } })
             }
@@ -601,4 +601,13 @@ function Matches({
       )}
     </Stack>
   );
+}
+
+/** An entity by its name; one that shares its name with another also by its kind
+ * ("Kitchen (light)"). Never its id. */
+function entityOption(e: Entity, all: readonly Entity[]): string {
+  const twin = all.some((o) => o.id !== e.id && o.name === e.name);
+  if (!twin) return e.name;
+  const kind = e.types[0]?.split(".").at(-1)?.replaceAll("_", " ") ?? "";
+  return kind ? `${e.name} (${kind})` : e.name;
 }

@@ -504,6 +504,12 @@ export interface StepOperation {
    */
   targets: string[];
   /**
+   * Each connection among the targets by id, named as its settings name it
+   */
+  names?: {
+    [k: string]: string | undefined;
+  };
+  /**
    * The form of its arguments
    */
   form: FormSpec;

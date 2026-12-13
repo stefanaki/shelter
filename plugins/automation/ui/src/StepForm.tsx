@@ -17,7 +17,14 @@ import {
   type Stored,
 } from "@shelter/sdk";
 import { useMemo, useState } from "react";
-import { isDelay, type Step } from "./automations";
+import {
+  actionName,
+  isDelay,
+  connectionsOf,
+  isGoneEntity,
+  targetName,
+  type Step,
+} from "./automations";
 import { useT } from "./i18n";
 import { Labelled } from "./inputs";
 import type { Call, StepOperation } from "./types.gen";
@@ -143,11 +150,17 @@ function CallForm(props: {
   const form = useMemo(
     () =>
       operation
-        ? named(operation.form, stored, entities)
+        ? named(
+            operation.form,
+            stored,
+            entities,
+            connectionsOf(entities, props.operations),
+            t("auto.unknownDevice"),
+          )
         : opId
           ? NO_ARGS
           : null,
-    [operation, opId, stored, entities],
+    [operation, opId, stored, entities, t],
   );
   // A stored step's operation, or its target, may be gone for now (its connection stopped):
   // keep it, so an untouched step saves as it was.
@@ -188,7 +201,7 @@ function CallForm(props: {
                 <SelectContent>
                   {actions.map((a) => (
                     <SelectItem key={a} value={a}>
-                      {a}
+                      {actionName(a, props.operations)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -218,7 +231,7 @@ function CallForm(props: {
                   <SelectContent>
                     {targets.map((id) => (
                       <SelectItem key={id} value={id}>
-                        {optionLabel(id, entities)}
+                        {targetName(id, opId, props.operations, entities, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -245,20 +258,14 @@ function CallForm(props: {
   );
 }
 
-const optionLabel = (
-  id: string,
-  entities: Readonly<Record<string, Entity>>,
-) => {
-  const entity = entities[id];
-  return entity ? `${entity.name} (${id})` : id;
-};
-
 /** The arguments' form with each entity choice named, and a stored choice that is gone for
  * now (an entity of a stopped connection) kept, so an untouched step saves as it was. */
 function named(
   form: FormSpec,
   stored: Stored,
   entities: Readonly<Record<string, Entity>>,
+  connections: ReadonlySet<string>,
+  unknown: string,
 ): FormSpec {
   if (form.root.kind !== "object") return form;
   const fields = form.root.fields.map((slot): Slot => {
@@ -271,11 +278,20 @@ function named(
         typeof keep === "number" ||
         typeof keep === "boolean") &&
       !values.includes(keep)
-        ? [{ value: keep, label: String(keep) }]
+        ? [
+            {
+              value: keep,
+              // An entity gone for now says so; any other choice is its value.
+              label:
+                typeof keep === "string" && isGoneEntity(keep, connections)
+                  ? unknown
+                  : String(keep),
+            },
+          ]
         : [];
     const options = [...gone, ...node.options].map((o) =>
       typeof o.value === "string" && entities[o.value]
-        ? { ...o, label: optionLabel(o.value, entities) }
+        ? { ...o, label: entities[o.value]!.name }
         : o,
     );
     return { ...slot, node: { ...node, options } };

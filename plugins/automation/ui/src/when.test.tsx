@@ -150,7 +150,7 @@ test("an owner makes an automation with two triggers and a condition, switched o
   fireEvent.click(screen.getByLabelText("Sunday"));
 
   add("When something changes");
-  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
+  await choose(screen.getByLabelText("Device"), "TV");
   fireEvent.change(screen.getByLabelText("What"), { target: { value: "on" } });
   expect(suggested()).toEqual({ on: "true", volume: "10" });
   fireEvent.change(screen.getByLabelText("To (optional)"), {
@@ -204,7 +204,7 @@ test("an owner saves a trigger that rises above a number at a path into the valu
   });
   fireEvent.click(items("When").getByLabelText("Remove"));
   add("When something changes");
-  await choose(screen.getByLabelText("Device"), "Home (weather.home)");
+  await choose(screen.getByLabelText("Device"), "Home");
   expect(suggested()).toEqual({
     rain_peak_mm: "2",
     "daily.0.precip_prob": "30",
@@ -246,7 +246,7 @@ test("a state trigger needs a device before it saves", async () => {
   expect(saveButton().disabled).toBe(false);
   add("When something changes");
   expect(saveButton().disabled).toBe(true);
-  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
+  await choose(screen.getByLabelText("Device"), "TV");
   expect(saveButton().disabled).toBe(false);
 });
 
@@ -257,7 +257,7 @@ test("an owner edits an automation's triggers and conditions from its view", asy
       "Every day at sunset or when tapo.lamp · on changes to true, only if after 17:00",
     ),
   ).toBeTruthy();
-  expect(screen.getByLabelText("Device").textContent).toBe("tapo.lamp"); // stopped, kept
+  expect(screen.getByLabelText("Device").textContent).toBe("Unknown device"); // stopped, kept
 
   fireEvent.change(screen.getByLabelText("Minutes before (−) or after (+)"), {
     target: { value: "-20" },
@@ -268,7 +268,7 @@ test("an owner edits an automation's triggers and conditions from its view", asy
     target: { value: "23:00" },
   });
   add("A device's state");
-  await choose(screen.getByLabelText("Device"), "TV (lgtv.tv)");
+  await choose(screen.getByLabelText("Device"), "TV");
   fireEvent.change(screen.getByLabelText("What"), {
     target: { value: "volume" },
   });
@@ -326,7 +326,7 @@ test("a cleared value cannot be saved, and removing a condition leaves the next 
   for (const value of ["10", "30"]) {
     add("A device's state");
     const last = <T,>(all: T[]) => all[all.length - 1]!;
-    await choose(last(screen.getAllByLabelText("Device")), "TV (lgtv.tv)");
+    await choose(last(screen.getAllByLabelText("Device")), "TV");
     fireEvent.change(last(screen.getAllByLabelText("What")), {
       target: { value: "volume" },
     });
@@ -384,10 +384,8 @@ test("an owner saves an event trigger: an entity that emits events, one of its e
   fireEvent.keyDown(screen.getByLabelText("Device"), { key: "Enter" });
   expect(
     (await screen.findAllByRole("option")).map((o) => o.textContent),
-  ).toEqual(["Hall button (hue.hall)", "TV (lgtv.tv)"]);
-  fireEvent.click(
-    screen.getByRole("option", { name: "Hall button (hue.hall)" }),
-  );
+  ).toEqual(["Hall button", "TV"]);
+  fireEvent.click(screen.getByRole("option", { name: "Hall button" }));
   await choose(screen.getByLabelText("Event"), "hue.pressed");
   expect(saveButton().disabled).toBe(false);
   expect(screen.getByText("Any of these events.")).toBeTruthy();
@@ -434,7 +432,7 @@ test("an event trigger's stored entity and event stay while its connection is st
   expect(
     await screen.findByText("When hue.gone sends hue.pressed with times 2"),
   ).toBeTruthy();
-  expect(screen.getByLabelText("Device").textContent).toBe("hue.gone");
+  expect(screen.getByLabelText("Device").textContent).toBe("Unknown device");
   expect(screen.getByLabelText("Event").textContent).toBe("hue.pressed");
   expect(screen.getByDisplayValue("2")).toBeTruthy();
   fireEvent.change(screen.getByDisplayValue("Evening"), {

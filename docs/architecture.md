@@ -549,7 +549,8 @@ refused does not wait out its backoff.
   it, stored in its row (`connections.add`'s `name`, `connections.rename`, which applies
   at once and leaves it running; blank is none), else by its plugin's name and the rest of
   its id after the plugin's (`tapo_desk`: "TP-Link Tapo · Desk"). That name is
-  `ConnectionOut.name` (§5.4) and `PluginInfo.names` for the plugins (§4.4).
+  `ConnectionOut.name` (§5.4) and `PluginInfo.names` for the plugins (§4.4: the automation
+  editor's targets).
   `ConnectionAdminOut` adds `own_name` and `default_name`, the one it has without.
 - A settings change from a form replaces the stored settings, except a secret the form
   leaves out: clients never get secrets back, so that one keeps its stored value. The
@@ -1028,8 +1029,9 @@ field matches). The location for sun times is its connection's setting.
   An entity of a disabled connection is not listed, so its trigger passes, as a step's
   target that is down does.
 - The connection's operations are `save` (`confirm`; it returns the entity id),
-  `operations` (the actions a step may use, each with its targets now and
-  `catalog.form`) and `events` (each entity type's events, for the editor). The rest act
+  `operations` (the actions a step may use, each with its targets now, its connection
+  targets' names (`names`, from `PluginInfo.names`, §5.1: the UI names an entity itself)
+  and `catalog.form`) and `events` (each entity type's events, for the editor). The rest act
   on one automation, so they are the `automation` entity's: `run` (`guests`, so guests run
   scenes, the entities they see), `enable`, `delete` (`confirm`), `runs` and
   `definition`. A step may run a scene; an automation that runs itself fails that step,

@@ -21,14 +21,12 @@ test("an automation's editor: when, only if, steps and runs", async ({
   await openShell(page, `${PAGE}/automation/morning`, { automations: true });
   await expect(page.getByRole("heading", { name: "Morning" })).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveValue("Morning");
-  await expect(page.getByLabel("Device")).toHaveText(
-    "Temperature (fixture.temperature)",
-  );
+  await expect(page.getByLabel("Device")).toHaveText("Temperature");
   await checkScreen(page, "automation-editor");
 
   await page.getByRole("heading", { name: "Steps" }).scrollIntoViewIfNeeded();
   await expect(
-    page.getByText("1. fixture.light.set · Desk lamp · on · brightness 40"),
+    page.getByText("1. Change a light · Desk lamp · on · brightness 40"),
   ).toBeVisible();
   await expect(
     page.getByText("stopped: the hub restarted", { exact: false }),
@@ -43,10 +41,8 @@ test("a step's dialog, from the operation's form", async ({ page }) => {
     .first()
     .click();
   const dialog = page.getByRole("dialog", { name: "Step" });
-  await expect(dialog.getByLabel("Action")).toHaveText("fixture.light.set");
-  await expect(dialog.getByLabel("Acts on")).toHaveText(
-    "Desk lamp (fixture.desk)",
-  );
+  await expect(dialog.getByLabel("Action")).toHaveText("Change a light");
+  await expect(dialog.getByLabel("Acts on")).toHaveText("Desk lamp");
   await dialog.getByLabel("Brightness").fill("500");
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog.getByText("At most 100")).toBeVisible();
@@ -57,5 +53,6 @@ test("a new scene", async ({ page }) => {
   await openShell(page, `${PAGE}/new`, { automations: true });
   await expect(page.getByRole("heading", { name: "New scene" })).toBeVisible();
   await expect(page.getByText("No steps yet.")).toBeVisible();
+  await expect(page.getByText("Give it a name. Add a step.")).toBeVisible();
   await checkScreen(page, "automation-new-scene");
 });

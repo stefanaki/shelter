@@ -31,11 +31,27 @@ const blank = (kind: NewKind): Draft =>
         enabled: true,
       };
 
+/** What a draft lacks before it can be saved, in the order a person fills it in. */
+export type Missing = "name" | "trigger" | "condition" | "steps";
+
+/** What `draft` lacks; none when it can be saved. */
+export function missingOf(draft: Draft): Missing[] {
+  const missing: Missing[] = [];
+  if (draft.name.trim() === "") missing.push("name");
+  if (!draft.triggers.every(triggerReady)) missing.push("trigger");
+  if (draft.triggers.length > 0 && !draft.conditions.every(conditionReady))
+    missing.push("condition");
+  if (draft.steps.length === 0) missing.push("steps");
+  return missing;
+}
+
 export interface DraftState {
   draft: Draft | null; // null while it loads
   saved: SavedAutomation | null; // as last loaded
   error: string | null;
   dirty: boolean;
+  /** What it lacks before it can be saved: Save is disabled and says so. */
+  missing: Missing[];
   canSave: boolean;
   change(patch: Partial<Draft>): void;
   save(): Promise<string>;
@@ -86,18 +102,15 @@ export function useDraft(of: DraftOf): DraftState {
   );
   const [dirty, setDirty] = useState(false);
   const draft = edited ?? (definition && fromDefinition(definition));
+  const missing = draft ? missingOf(draft) : [];
 
   return {
     draft,
     saved: definition,
     error,
     dirty,
-    canSave:
-      !!draft &&
-      draft.name.trim() !== "" &&
-      draft.steps.length > 0 &&
-      draft.triggers.every(triggerReady) &&
-      (draft.triggers.length === 0 || draft.conditions.every(conditionReady)),
+    missing,
+    canSave: !!draft && missing.length === 0,
     change(patch) {
       if (!draft) return;
       const loaded = draft;

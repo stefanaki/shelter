@@ -157,6 +157,22 @@ async def test_a_step_targets_the_connections_that_serve_it(home: Home) -> None:
     ping = (await operations(home))["notes.ping"]
 
     assert ping.targets == ["notes", "notes_2"]
+    # Named as the hub names a connection: by its plugin and the rest of its id.
+    assert ping.names == {"notes": "Notes", "notes_2": "Notes · 2"}
+
+    # Or as its owner named it.
+    await home.hub.supervisor.rename("notes_2", "Shopping lists")
+    ping = (await operations(home))["notes.ping"]
+    assert ping.names["notes_2"] == "Shopping lists"
+
+
+async def test_an_entity_target_is_left_to_the_ui_to_name(home: Home) -> None:
+    await home.hub.supervisor.add("rooms", {})
+    await home.hub.until_status("rooms", "running")
+
+    clean = (await operations(home))["rooms.room.clean"]
+
+    assert clean.names == {}
 
 
 async def test_a_step_s_form_offers_an_entity_s_one_option_as_a_choice(home: Home) -> None:

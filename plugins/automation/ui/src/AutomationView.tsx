@@ -21,7 +21,7 @@ import {
   usePageRoute,
 } from "@shelter/sdk";
 import { PlayIcon, QuestionIcon, TrashIcon } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { EnableSwitch } from "./AutomationCard";
 import {
   automation,
@@ -163,7 +163,8 @@ function Frame(props: {
   const notify = useHost((s) => s.notify);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<StepRefusal | null>(null);
-  const { draft, error, dirty, canSave, change } = props.editing;
+  const { draft, error, dirty, canSave, missing, change } = props.editing;
+  const why = useId();
 
   const save = async () => {
     setBusy(true);
@@ -223,8 +224,14 @@ function Frame(props: {
           <Section>
             <Inline justify="end" gap={3} wrap>
               {props.beside}
+              {missing.length > 0 && (
+                <p id={why} className="text-sm text-muted-foreground">
+                  {missing.map((m) => t(`auto.missing.${m}`)).join(" ")}
+                </p>
+              )}
               <Button
                 disabled={busy || !canSave || !dirty}
+                aria-describedby={missing.length > 0 ? why : undefined}
                 onClick={() => void save()}
               >
                 {t("auto.save")}
