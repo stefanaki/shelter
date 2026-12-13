@@ -35,9 +35,19 @@ function atNow() {
   vi.setSystemTime(NOW_S * 1000);
 }
 
+/** Picks a sort or a filter's chip in the sheet, opening it first and closing it after
+ * unless it was open. */
 function choose(name: string, option: string) {
-  fireEvent.keyDown(screen.getByRole("combobox", { name }), { key: "Enter" });
-  fireEvent.click(screen.getByRole("option", { name: option }));
+  const open = screen.queryByRole("dialog") !== null;
+  if (!open) fireEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+  const sheet = screen.getByRole("dialog", { name: "Sort and filter" });
+  fireEvent.click(
+    within(within(sheet).getByRole("radiogroup", { name })).getByRole("radio", {
+      name: option,
+    }),
+  );
+  if (!open)
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
 }
 
 const header = (name: string) =>

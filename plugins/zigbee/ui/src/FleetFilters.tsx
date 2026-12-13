@@ -1,11 +1,4 @@
-import {
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@shelter/sdk";
+import { Choices, Label } from "@shelter/sdk";
 import { useId } from "react";
 import { deviceTypeWord } from "./DeviceIdentity";
 import {
@@ -104,74 +97,36 @@ export function filtersOf(t: Translate): Filter[] {
   ];
 }
 
-// A Select's value for no filter: Radix keeps the empty string for its placeholder.
+// The chip for no filter.
 const ANY = "any";
 
-export function FilterSelect({
+export function FilterChoices({
   filter,
   view,
   onView,
-  labelShown,
 }: {
   filter: Filter;
   view: FleetView;
   onView(view: FleetView): void;
-  labelShown: boolean;
 }) {
   const t = useT();
   const id = useId();
   return (
-    <div
-      className={
-        labelShown ? "flex flex-col gap-1.5" : "flex w-44 min-w-0 flex-col"
-      }
-    >
-      <Label htmlFor={id} className={labelShown ? undefined : "sr-only"}>
-        {t(filter.label)}
-      </Label>
-      <Select
-        value={view[filter.id] ?? ANY}
-        onValueChange={(to) => onView(filter.set(view, to))}
-      >
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ANY}>{t(filter.any)}</SelectItem>
-          {filter.choices.map((choice) => (
-            <SelectItem key={choice.value} value={choice.value}>
-              {choice.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-export function FilterBar({
-  view,
-  onView,
-}: {
-  view: FleetView;
-  onView(view: FleetView): void;
-}) {
-  const t = useT();
-  return (
-    <div
-      role="group"
-      aria-label={t("devices.filters")}
-      className="flex min-w-0 flex-wrap items-center gap-2"
-    >
-      {filtersOf(t).map((filter) => (
-        <FilterSelect
-          key={filter.id}
-          filter={filter}
-          view={view}
-          onView={onView}
-          labelShown={false}
-        />
-      ))}
+    <div className="flex flex-col gap-1.5">
+      <Label id={id}>{t(filter.label)}</Label>
+      <Choices
+        label={t(filter.label)}
+        labelledBy={id}
+        choices={[
+          { id: ANY, label: t(filter.any) },
+          ...filter.choices.map((choice) => ({
+            id: choice.value,
+            label: choice.name,
+          })),
+        ]}
+        selected={view[filter.id] ?? ANY}
+        onSelect={(to) => onView(filter.set(view, to))}
+      />
     </div>
   );
 }

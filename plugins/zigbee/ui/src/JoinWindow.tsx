@@ -6,13 +6,9 @@ import {
 } from "@phosphor-icons/react";
 import {
   Button,
+  Choices,
   type Entity,
   Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Spinner,
   cn,
   intlTag,
@@ -159,7 +155,7 @@ export function JoinWindow({
             </Button>
           </div>
         ) : (
-          <div className="flex w-full flex-col items-stretch gap-3 sm:max-w-md sm:flex-row sm:items-end">
+          <div className="flex w-full flex-col items-stretch gap-3 sm:max-w-md">
             <RouterPicker
               routers={routers}
               value={router}
@@ -202,27 +198,28 @@ function RouterPicker({
   const t = useT();
   const id = useId();
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
-      <Label htmlFor={id}>{t("pairing.through")}</Label>
-      <Select value={value} disabled={disabled} onValueChange={onChange}>
-        <SelectTrigger id={id} className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={EVERY}>{t("pairing.everyRouter")}</SelectItem>
-          {routers.map((router) => (
-            <SelectItem
-              key={router.id}
-              value={router.id}
-              disabled={router.state?.status === "offline"}
-            >
-              {router.state?.status === "offline"
+    <div className="flex min-w-0 flex-col gap-1.5 text-left">
+      <Label id={id}>{t("pairing.through")}</Label>
+      <Choices
+        label={t("pairing.through")}
+        labelledBy={id}
+        disabled={disabled}
+        selected={value}
+        choices={[
+          { id: EVERY, label: t("pairing.everyRouter") },
+          ...routers.map((router) => {
+            const away = router.state?.status === "offline";
+            return {
+              id: router.id,
+              label: away
                 ? t("pairing.routerAway", { name: router.name })
-                : router.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+                : router.name,
+              disabled: away,
+            };
+          }),
+        ]}
+        onSelect={onChange}
+      />
     </div>
   );
 }

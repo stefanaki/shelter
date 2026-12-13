@@ -4,11 +4,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Switch,
   cn,
   useLocale,
@@ -18,7 +13,6 @@ import type { Choice, Item, Part } from "./drafts";
 import { ItemList } from "./ItemList";
 import { FieldFrame, type PartProps, usePartFrame } from "./FieldFrame";
 import {
-  CHOICES_UP_TO,
   choiceText,
   formatSetting,
   isSecret,
@@ -181,6 +175,8 @@ interface Option {
 
 // The id of "Not set" among a part's options; the others go by their place.
 const NONE = "none";
+// The id of a value the device reports that is not among its options: shown, not pickable.
+const REPORTED = "reported";
 
 function PickPart(
   props: PartProps & { value: Choice | null; options: Option[] },
@@ -188,7 +184,7 @@ function PickPart(
   const { value, label, optional, disabled, onChange, options } = props;
   const t = useT();
   const { frame, describedBy } = usePartFrame(props);
-  const choices = [
+  const choices: { id: string; label: string; disabled?: boolean }[] = [
     ...(optional ? [{ id: NONE, label: t("settings.notSet") }] : []),
     ...options.map((option, index) => ({
       id: String(index),
@@ -196,8 +192,21 @@ function PickPart(
     })),
   ];
   const at = options.findIndex((option) => option.value === value);
+  const stray = at < 0 && value !== null;
+  if (stray)
+    choices.push({
+      id: REPORTED,
+      label: choiceText(String(value), t),
+      disabled: true,
+    });
   const selected =
-    at >= 0 ? String(at) : value === null && optional ? NONE : null;
+    at >= 0
+      ? String(at)
+      : stray
+        ? REPORTED
+        : value === null && optional
+          ? NONE
+          : null;
   const pick = (id: string) => {
     if (id === NONE) {
       onChange({ kind: "picked", value: null });
@@ -206,40 +215,17 @@ function PickPart(
     const chosen = options[Number(id)];
     if (chosen !== undefined) onChange({ kind: "picked", value: chosen.value });
   };
-  const few = choices.length <= CHOICES_UP_TO;
   return (
-    <FieldFrame {...frame} labelsControl={!few}>
-      {few ? (
-        <Choices
-          label={label}
-          labelledBy={frame.ids.label}
-          describedBy={describedBy}
-          choices={choices}
-          selected={selected}
-          disabled={disabled}
-          onSelect={pick}
-        />
-      ) : (
-        <Select value={selected ?? ""} onValueChange={pick} disabled={disabled}>
-          <SelectTrigger id={frame.ids.control} aria-describedby={describedBy}>
-            <SelectValue
-              placeholder={
-                value === null
-                  ? t("settings.notSet")
-                  : // A value the device reports that is not among its choices.
-                    choiceText(String(value), t)
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {choices.map((choice) => (
-              <SelectItem key={choice.id} value={choice.id}>
-                {choice.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+    <FieldFrame {...frame} labelsControl={false}>
+      <Choices
+        label={label}
+        labelledBy={frame.ids.label}
+        describedBy={describedBy}
+        choices={choices}
+        selected={selected}
+        disabled={disabled}
+        onSelect={pick}
+      />
     </FieldFrame>
   );
 }

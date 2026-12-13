@@ -10,8 +10,6 @@ const SETTABLE = 0b010;
 const IDENTIFY = "identify";
 // A bounded range of up to this many steps is a slider; a longer one an input with a stepper.
 const SLIDER_STEPS = 100;
-// More choices than this are a select; fewer a row of them.
-export const CHOICES_UP_TO = 4;
 const KINDS = new Set([
   "numeric",
   "binary",

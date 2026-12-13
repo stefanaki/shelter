@@ -1,25 +1,9 @@
-import {
-  Choices,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Switch,
-  useDialogEscape,
-} from "@shelter/sdk";
+import { Choices, Input, Switch, useDialogEscape } from "@shelter/sdk";
 import { useState, type KeyboardEvent } from "react";
 import { useT } from "./i18n";
 import { describedBy } from "./FieldFrame";
 import { SettingFrame, useSave, useSettingFrame } from "./SettingField";
-import {
-  CHOICES_UP_TO,
-  choiceText,
-  isOption,
-  pickedText,
-  type Setting,
-} from "./settings";
+import { choiceText, isOption, pickedText, type Setting } from "./settings";
 
 export interface SettingProps {
   id: string;
@@ -76,6 +60,8 @@ export function EnumSetting(props: SettingProps) {
 
 // The id of an option's Default among its choices; the others go by their place.
 const DEFAULT = "default";
+// The id of a value the device reports that is not among its choices: shown, not pickable.
+const REPORTED = "reported";
 
 function PickSetting({ id, setting, disabled, placed }: SettingProps) {
   const t = useT();
@@ -87,7 +73,7 @@ function PickSetting({ id, setting, disabled, placed }: SettingProps) {
       ? [expose.value_on, expose.value_off].filter((value) => value != null)
       : (expose.values ?? []);
   const option = isOption(setting);
-  const choices = [
+  const choices: { id: string; label: string; disabled?: boolean }[] = [
     ...(option ? [{ id: DEFAULT, label: t("settings.default") }] : []),
     ...values.map((value, index) => ({
       id: String(index),
@@ -95,8 +81,21 @@ function PickSetting({ id, setting, disabled, placed }: SettingProps) {
     })),
   ];
   const at = values.findIndex((choice) => choice === setting.value);
+  const stray = at < 0 && setting.value != null;
+  if (stray)
+    choices.push({
+      id: REPORTED,
+      label: choiceText(String(setting.value), t),
+      disabled: true,
+    });
   const selected =
-    at >= 0 ? String(at) : option && setting.value == null ? DEFAULT : null;
+    at >= 0
+      ? String(at)
+      : stray
+        ? REPORTED
+        : option && setting.value == null
+          ? DEFAULT
+          : null;
   const pick = (choice: string) => {
     if (choice === selected) return;
     if (choice === DEFAULT) {
@@ -106,48 +105,22 @@ function PickSetting({ id, setting, disabled, placed }: SettingProps) {
     const value = values[Number(choice)];
     if (value !== undefined) save.save(value);
   };
-  const few = choices.length <= CHOICES_UP_TO;
   return (
     <SettingFrame
       frame={frame}
       save={save}
       placed={placed}
-      labelsControl={!few}
+      labelsControl={false}
     >
-      {few ? (
-        <Choices
-          label={frame.label}
-          labelledBy={frame.ids.label}
-          describedBy={describedBy(frame)}
-          choices={choices}
-          selected={selected}
-          disabled={disabled}
-          onSelect={pick}
-        />
-      ) : (
-        <Select value={selected ?? ""} onValueChange={pick} disabled={disabled}>
-          <SelectTrigger
-            id={frame.ids.control}
-            aria-describedby={describedBy(frame)}
-          >
-            <SelectValue
-              placeholder={
-                // A value the device reports that is not among its choices.
-                setting.value == null
-                  ? t("state.unknown")
-                  : choiceText(String(setting.value), t)
-              }
-            />
-          </SelectTrigger>
-          <SelectContent>
-            {choices.map((choice) => (
-              <SelectItem key={choice.id} value={choice.id}>
-                {choice.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      <Choices
+        label={frame.label}
+        labelledBy={frame.ids.label}
+        describedBy={describedBy(frame)}
+        choices={choices}
+        selected={selected}
+        disabled={disabled}
+        onSelect={pick}
+      />
     </SettingFrame>
   );
 }

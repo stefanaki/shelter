@@ -4,6 +4,7 @@ import {
   OpenPageContext,
   type DetailPlace,
   type Entity,
+  MD_UP,
 } from "@shelter/sdk";
 import {
   entity,
@@ -142,7 +143,8 @@ export function show({
   wide?: boolean;
   path?: string[];
 } = {}) {
-  fakeScreen((query) => wide && query === TABLE_FROM);
+  // A screen wide enough for the table is wide enough for a dialog, not a drawer.
+  fakeScreen((query) => wide && (query === TABLE_FROM || query === MD_UP));
   opened = [];
   pagesOpened = [];
   log = [];

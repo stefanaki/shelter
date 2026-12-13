@@ -291,7 +291,8 @@ pairing page and adds or removes entities.
   `measured` ones as the switch does, and lists the device's facts.
 - **Remote:** its last press as the headline, in words (`on_press_release` is "On release"),
   and how long ago it came; its battery from three cells wide. The detail lists the actions
-  it sends, by name only (Z2M's word is an identifier, U24), the last marked.
+  it sends, by name only (Z2M's word is an identifier, not a word a person reads), the
+  last marked.
 - **Lock:** locked (green), unlocked (its glyph in the `on` colour, the word in the
   foreground, as the light scheme's `on` is too pale for text) or jammed
   (`not_fully_locked`, amber) as the headline, and under it the door when the lock sees it
@@ -386,7 +387,8 @@ pairing page and adds or removes entities.
   takes the focus.
   A binary one is a switch that sends the device's own on and off values, with the word it
   is set to beside it where the values are the device's own words (`vertical`); an enum a
-  row of choices up to four, a select above; text an input. `identify` is not a field: it is the
+  row of chips that wraps, however many it has (a value the device reports that is not among
+  them shows as a chip that cannot be picked); text an input. `identify` is not a field: it is the
   maintenance action. Each field is checked as `check_value` checks it, its error in place
   of the line under it (its control names that line only while it shows one), and saves
   on its own through `set_value`: a switch or a choice at once, a slider when it is let go,
@@ -451,12 +453,12 @@ pairing page and adds or removes entities.
   own, and shows none.
 - **A device's identity** is its description ("Temperature, humidity and pressure sensor"),
   its model and its maker; the model id it reports (`lumi.weather`) and its manufacturer's
-  code name never show, as identifiers (U24), and a device without a model is "Unknown
+  code name never show, being identifiers rather than words a person reads, and a device without a model is "Unknown
   model". Its detail shows its IEEE address, the one identifier it shows (with Copy).
 - Plugin pages:
   - **Pairing** (owners): the join window as a ring. Closed, Open the network (the page's
     primary action) opens it for 254 s through every router or one, chosen from the
-    network's routers (an unavailable one is shown, not chosen). Open, the ring's arc is
+    network's routers as chips (an unavailable one is shown, not chosen). Open, the ring's arc is
     the share left of 254 s, with the time left inside and the closing time and router
     beside it, Extend (254 s again, through the same router) and Close; its last 30 s are
     amber. A halo breathes behind it, and holds still where motion is reduced. A screen
@@ -501,8 +503,8 @@ pairing page and adds or removes entities.
     counts the devices, the unavailable ones, and those with a low battery, a weak link, a
     firmware update (available, scheduled or running) or a failed interview; each count is
     a quick filter (pressed, it shows those devices alone; pressed again, all). A search
-    finds a device by every word typed in its name, model, maker or IEEE address; filters
-    keep a type (router, end device, Green Power), a power source (battery, or mains and DC),
+    finds a device by every word typed in its name, model, maker or IEEE address; filters,
+    chips in a Filters sheet on every width beside the sort, keep a type (router, end device, Green Power), a power source (battery, or mains and DC),
     the available or the unavailable, and one thing that wants a look. From 1366 px (a
     common laptop's width), where its seven columns fit beside the open sidebar and the
     device's name keeps 200 px in Greek too, the list is a table: the device (its glyph,
@@ -517,7 +519,7 @@ pairing page and adds or removes entities.
     descending; `aria-sort` and a polite line say which), a device with no value for the
     column last either way, alike ones by name. Below it, a card for each device with the
     device card's marks (a failed interview, not supported, an update and its bar) and its
-    foot line, and the sort and the filters in a sheet. A row or a card opens the device's
+    foot line. A row or a card opens the device's
     detail; the keyboard reaches it at the device's name. The sort and the filters are the
     page route's (`by-battery`, `desc`, `power-battery`), so a reload and Back keep them,
     and the search is the visit's. With no device, the page leads to Pairing; with none
@@ -587,7 +589,7 @@ pairing page and adds or removes entities.
     in a device's name, model, maker, address or endpoint's name, or a group's name or ID;
     each row has its glyph, name, model and maker (or that it is unavailable, which a target
     may be: the binding is the source's) or that a group is one, with its member count (never
-    its ID, U24), a device of several
+    its ID, an identifier rather than a word a person reads), a device of several
     endpoints a row for each, what the two share, and what of that the source binds to it
     already ("Bound already: On/Off", or that everything it shares is). Two share a cluster as
     Z2M binds it: one serves it and the other sends it; a group shares every cluster the

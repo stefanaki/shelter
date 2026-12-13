@@ -87,18 +87,20 @@ describe("the join window", () => {
     show(CLOSED);
     await settle();
 
-    fireEvent.keyDown(screen.getByRole("combobox", { name: "Join through" }), {
-      key: "Enter",
-    });
+    const through = screen.getByRole("radiogroup", { name: "Join through" });
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
+      within(through)
+        .getAllByRole("radio")
+        .map((option) => option.textContent),
     ).toEqual(["Every router", "Ceiling lamp", "Washer plug (unavailable)"]);
     expect(
-      screen
-        .getByRole("option", { name: "Washer plug (unavailable)" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    fireEvent.click(screen.getByRole("option", { name: "Ceiling lamp" }));
+      within(through).getByRole<HTMLButtonElement>("radio", {
+        name: "Washer plug (unavailable)",
+      }).disabled,
+    ).toBe(true);
+    fireEvent.click(
+      within(through).getByRole("radio", { name: "Ceiling lamp" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Open the network" }));
     await settle();
 

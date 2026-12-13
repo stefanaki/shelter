@@ -121,7 +121,9 @@ describe("the restart card", () => {
     expect(screen.queryByRole("region", { name: /restart|back/i })).toBeNull();
     // The focus moves on to what followed the card.
     expect(document.activeElement).toBe(
-      screen.getByRole("combobox", { name: "Join through" }),
+      within(
+        screen.getByRole("radiogroup", { name: "Join through" }),
+      ).getByRole("radio", { name: "Every router" }),
     );
   });
 

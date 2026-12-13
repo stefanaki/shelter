@@ -20,11 +20,6 @@ import {
   type IconType,
   Label,
   ResponsiveDialog,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Skeleton,
   Stack,
   Stat,
@@ -51,12 +46,7 @@ import {
   viewOf,
   withoutFilters,
 } from "./fleet";
-import {
-  COLUMN_NAME,
-  FilterBar,
-  FilterSelect,
-  filtersOf,
-} from "./FleetFilters";
+import { COLUMN_NAME, FilterChoices, filtersOf } from "./FleetFilters";
 import { FleetTable } from "./FleetTable";
 import { type MessageKey, useT } from "./i18n";
 import { PAIRING_PAGE, useConnectionDevices } from "./pairing";
@@ -168,11 +158,7 @@ export function DevicesPage({ connection }: { connection: string }) {
                 onChange={setSearch}
               />
             </div>
-            {wide ? (
-              <FilterBar view={view} onView={setView} />
-            ) : (
-              <FilterSheet view={view} onView={setView} />
-            )}
+            <FilterSheet view={view} onView={setView} />
           </div>
           <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <p role="status" className="tabular-nums">
@@ -481,25 +467,20 @@ function FilterSheet({
       >
         <div className="flex flex-col gap-4 pb-2">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={sortId}>{t("devices.sortBy")}</Label>
-            <Select
-              value={view.sort}
-              onValueChange={(to) => {
+            <Label id={sortId}>{t("devices.sortBy")}</Label>
+            <Choices
+              label={t("devices.sortBy")}
+              labelledBy={sortId}
+              selected={view.sort}
+              choices={SORT_KEYS.map((key) => ({
+                id: key,
+                label: t(COLUMN_NAME[key]),
+              }))}
+              onSelect={(to) => {
                 const sort = SORT_KEYS.find((key) => key === to);
                 if (sort) onView({ ...view, sort });
               }}
-            >
-              <SelectTrigger id={sortId} className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SORT_KEYS.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {t(COLUMN_NAME[key])}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <span id={orderId} className="text-sm font-medium">
@@ -519,12 +500,11 @@ function FilterSheet({
             />
           </div>
           {filtersOf(t).map((filter) => (
-            <FilterSelect
+            <FilterChoices
               key={filter.id}
               filter={filter}
               view={view}
               onView={onView}
-              labelShown
             />
           ))}
         </div>

@@ -85,8 +85,10 @@ test("the pairing page opens the network through one router", async ({
   page,
 }) => {
   await openShell(page, "/#/page/zigbee.pairing", { cards: true });
-  await page.getByRole("combobox", { name: "Join through" }).click();
-  await page.getByRole("option", { name: "Repeater (default)" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Join through" })
+    .getByRole("radio", { name: "Repeater (default)" })
+    .click();
   await page.getByRole("button", { name: "Open the network" }).click();
 
   await expect(
@@ -195,8 +197,10 @@ test("the devices page lists the devices, sorts and filters them, and opens one"
   } else {
     await page.getByRole("button", { name: "Filters", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "Sort and filter" });
-    await sheet.getByRole("combobox", { name: "Sort by" }).click();
-    await page.getByRole("option", { name: "Battery" }).click();
+    await sheet
+      .getByRole("radiogroup", { name: "Sort by" })
+      .getByRole("radio", { name: "Battery" })
+      .click();
     await checkScreen(page, "devices-sheet");
     await sheet.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText("Sorted by Battery, ascending")).toBeVisible();

@@ -189,13 +189,21 @@ const button = (scope: HTMLElement, name: string) =>
 const pin = () =>
   within(group("Pin code")).getByLabelText<HTMLInputElement>("PIN code");
 
+/** The checked chip's text in a group of choices. */
+function picked(container: HTMLElement, name: string): string | null {
+  return within(within(container).getByRole("radiogroup", { name })).getByRole(
+    "radio",
+    { checked: true },
+  ).textContent;
+}
+
 test("a composite is a group of its parts under its heading, saved as a whole", async () => {
   show();
   const codes = group("Pin code");
   expect(within(codes).getByRole("heading", { name: "Pin code" })).toBeTruthy();
   expect(codes.textContent).toContain("An empty field clears that part.");
   expect(button(codes, "Raise User")).toBeTruthy();
-  expect(within(codes).getByRole("combobox").textContent).toBe("Not set");
+  expect(picked(codes, "User type")).toBe("Not set");
   const enabled = within(codes).getByRole("radiogroup", {
     name: "User enabled",
   });
@@ -329,7 +337,7 @@ test("Escape and Cancel put a composite's stored value back; the detail stays", 
   });
   const codes = group("Pin code");
   expect(textbox(codes, "User").value).toBe("1");
-  expect(within(codes).getByRole("combobox").textContent).toBe("Master");
+  expect(picked(codes, "User type")).toBe("Master");
   fireEvent.change(textbox(codes, "User"), { target: { value: "2" } });
   fireEvent.keyDown(textbox(codes, "User"), { key: "Escape" });
   expect(textbox(codes, "User").value).toBe("1");
@@ -630,8 +638,11 @@ test("a composite's switch or choice may be left empty, which clears that part",
       .getAttribute("aria-checked"),
   ).toBe("true");
   fireEvent.click(within(enabled).getByRole("radio", { name: "Not set" }));
-  fireEvent.keyDown(within(codes).getByRole("combobox"), { key: "Enter" });
-  fireEvent.click(screen.getByRole("option", { name: "Not set" }));
+  fireEvent.click(
+    within(
+      within(codes).getByRole("radiogroup", { name: "User type" }),
+    ).getByRole("radio", { name: "Not set" }),
+  );
   fireEvent.click(button(codes, "Save"));
   expect(sent()[0]?.args).toEqual({
     property: "pin_code",

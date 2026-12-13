@@ -275,9 +275,10 @@ test("the settings, the controls and the values each have a section; diagnostics
       .getByRole("radio", { name: "Unlock" })
       .getAttribute("aria-checked"),
   ).toBe("true");
-  expect(within(field("Day of week")).getByRole("combobox").textContent).toBe(
-    "Not reported yet",
-  );
+  // Not reported yet: no day is picked.
+  expect(
+    within(field("Day of week")).queryByRole("radio", { checked: true }),
+  ).toBeNull();
   expect(input("Trigger time").value).toBe("14:30");
   // A preset outside the range is the one chosen.
   const presets = screen.getByRole("radiogroup", {
@@ -539,7 +540,7 @@ test("a preset outside the range is taken, as the hub takes it", () => {
   ]);
 });
 
-test("a select and a text save what is chosen and typed; Escape puts the text back", () => {
+test("a choice and a text save what is chosen and typed; Escape puts the text back", () => {
   show();
   const trigger = input("Trigger time");
   fireEvent.change(trigger, { target: { value: "06:00" } });
@@ -547,10 +548,9 @@ test("a select and a text save what is chosen and typed; Escape puts the text ba
   expect(trigger.value).toBe("14:30");
   fireEvent.change(trigger, { target: { value: "" } });
   fireEvent.blur(trigger);
-  fireEvent.keyDown(within(field("Day of week")).getByRole("combobox"), {
-    key: "Enter",
-  });
-  fireEvent.click(screen.getByRole("option", { name: "Tuesday" }));
+  fireEvent.click(
+    within(field("Day of week")).getByRole("radio", { name: "Tuesday" }),
+  );
   expect(sent()).toEqual([
     {
       op: "zigbee.device.set_value",
@@ -715,11 +715,14 @@ test("only the latest save of a field says how it went", async () => {
   expect(within(field("Led disabled night")).queryByRole("alert")).toBeNull();
 });
 
-test("a select shows a value the device reports outside its choices", () => {
+test("a choice shows a value the device reports outside its choices, not to pick", () => {
   show({ ...SETTINGS, config: [value(DAY, "holiday")] });
-  expect(within(field("Day of week")).getByRole("combobox").textContent).toBe(
-    "Holiday",
+  const holiday = within(field("Day of week")).getByRole<HTMLButtonElement>(
+    "radio",
+    { checked: true },
   );
+  expect(holiday.textContent).toBe("Holiday");
+  expect(holiday.disabled).toBe(true);
 });
 
 test("a number shows the precision the device reports", () => {
