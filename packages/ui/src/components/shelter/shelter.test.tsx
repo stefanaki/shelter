@@ -16,6 +16,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { useDialogEscape } from "./dialog-escape";
 import { IconButton } from "./IconButton";
 import { ResponsiveDialog } from "./ResponsiveDialog";
+import { Switch as RegistrySwitch } from "../ui/switch";
 
 function screenWidth(px: number) {
   fakeScreen((query) => {
@@ -40,6 +41,28 @@ describe("IconButton", () => {
     );
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the light scheme's registry looks", () => {
+  it("draws a whole focus halo on light, and a scrim that dims the page", () => {
+    screenWidth(1024);
+    render(
+      <ResponsiveDialog open onOpenChange={() => undefined} title="Desk lamp">
+        <RegistrySwitch aria-label="Power" checked={false} />
+      </ResponsiveDialog>,
+    );
+    const power = screen.getByRole("switch", { name: "Power" });
+    expect(power.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "focus-visible:ring-ring",
+        "dark:focus-visible:ring-ring/50",
+      ]),
+    );
+    const scrim = document.querySelector('[data-slot="dialog-overlay"]')!;
+    expect(scrim.className.split(" ")).toEqual(
+      expect.arrayContaining(["bg-foreground/25", "dark:bg-background/80"]),
+    );
   });
 });
 

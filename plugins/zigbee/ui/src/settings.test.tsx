@@ -321,7 +321,7 @@ test("opened at a value, the detail shows its field focused, named by its label"
   );
 });
 
-test("opened at a read-only value, or by a guest, the detail leaves the focus alone", () => {
+test("opened at a read-only value, or by a guest, the detail focuses its sheet, no field", () => {
   // Where the sheet put it as it opened: on the sheet.
   show(SETTINGS, { at: "device_temperature" });
   expect(document.activeElement).toBe(screen.getByRole("dialog"));
