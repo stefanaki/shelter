@@ -166,10 +166,15 @@ class Devices:
         except ValidationError:
             return
         kept = {k: v for k, v in values.items() if not is_action(k)}
+        now = self._now()
         if not message.retained and LAST_SEEN not in kept:
             # Zigbee2MQTT sends its own only when set to; a message that comes now was heard
             # now. A retained one is from before, so it says nothing.
-            kept[LAST_SEEN] = self._now() * 1000
+            kept[LAST_SEEN] = now * 1000
+        elif (seen := read_timestamp(kept.get(LAST_SEEN))) is not None and seen > now:
+            # Its clock is ahead of the hub's (or a simulator's fixture is): no device was
+            # heard in the future, and a scan's later time must still replace it.
+            kept[LAST_SEEN] = now * 1000
         self._values[topic] = self._values.get(topic, {}) | kept
         for known in self._named(topic):
             self._show(known)
@@ -178,10 +183,12 @@ class Devices:
 
     def heard(self, ieee_address: str, when: float) -> None:
         """The coordinator heard the device at `when` (a network scan's): its last seen,
-        unless it was heard later, by the connection or by Zigbee2MQTT's own time."""
+        unless it was heard later, by the connection or by Zigbee2MQTT's own time. A time
+        ahead of the hub's clock is now."""
         known = self._known.get(ieee_address)
         if known is None:
             return
+        when = min(when, self._now())
         values = self._values.setdefault(known.description.friendly_name, {})
         before = read_timestamp(values.get(LAST_SEEN))
         if before is None or before < when:

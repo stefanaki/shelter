@@ -30,6 +30,8 @@ UNKNOWN = "0x00158d00010000ff"
 ISO_SEEN = "2027-01-15T07:00:00+00:00"
 SEEN = START - 3600
 OLD_ISO = "2027-01-15T06:00:00+00:00"
+# A month ahead of the hub's clock: a simulator's fixture, or a skewed clock.
+AHEAD_ISO = "2027-02-15T08:00:00+00:00"
 
 
 def entity(ieee_address: str, suffix: str = "") -> str:
@@ -572,6 +574,40 @@ async def test_a_scan_replaces_an_older_last_seen_of_zigbee2mqtt_s(tmp_path: Pat
         await net.hub.call("zigbee", "zigbee.network_map")
 
         assert net.device(BULB.ieee_address).last_seen == START - 60
+
+
+async def test_a_last_seen_ahead_of_the_hubs_clock_is_now_until_fresher_news(
+    tmp_path: Path,
+) -> None:
+    async with network(tmp_path) as net:
+        await net.add()
+        net.clock.move_to(START - 600)
+        # It reads as the hub's time when it came, never as a time to come.
+        await net.z2m.publish("Living room lamp", {"state": "ON", "last_seen": AHEAD_ISO})
+        await until(lambda: net.device(BULB.ieee_address).last_seen == START - 600)
+
+        # A scan that heard the lamp later replaces it.
+        net.clock.move_to(START)
+        await net.hub.call("zigbee", "zigbee.network_map")
+        assert net.device(BULB.ieee_address).last_seen == START - 60
+
+        # So does a message, and its own time ahead is now too.
+        net.clock.move_to(START + 300)
+        await net.z2m.publish("Living room lamp", {"state": "OFF", "last_seen": AHEAD_ISO})
+        await until(lambda: net.device(BULB.ieee_address).last_seen == START + 300)
+
+
+async def test_a_scan_s_time_ahead_of_the_hubs_clock_is_now(tmp_path: Path) -> None:
+    async with network(tmp_path) as net:
+        await net.add()
+        net.clock.move_to(START - 1000)
+
+        scanned = await net.hub.call("zigbee", "zigbee.network_map")
+
+        assert net.device(BULB.ieee_address).last_seen == START - 1000
+        assert isinstance(scanned, NetworkMap)
+        bulb = next(n for n in scanned.nodes if n.ieee_address == BULB.ieee_address)
+        assert bulb.last_seen == START - 1000
 
 
 # -- the network map --

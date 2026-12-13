@@ -120,8 +120,10 @@ def read_network_map(
             network_address=node.network_address,
             model=node.definition.model if node.definition else None,
             vendor=node.definition.vendor if node.definition else None,
-            # Milliseconds since the epoch.
-            last_seen=node.last_seen / 1000 if node.last_seen is not None else None,
+            # Milliseconds since the epoch; a time ahead of the scan's is the scan's.
+            last_seen=min(node.last_seen / 1000, scanned_at)
+            if node.last_seen is not None
+            else None,
             failed=node.failed or [],
         )
         for node in raw.nodes
