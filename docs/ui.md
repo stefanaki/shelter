@@ -605,6 +605,13 @@ desktop / tablet (md and up)                 phone
 - Settings is a page with Tabs: Connections, Devices (paired clients), Pairing, Agent
   (memory facts, conversations), Language. The Agent tab shows from slice 23d, push on this
   device under Devices from slice 21.
+- A connection's row, its settings' title and its removal are named by the hub's name for
+  it (architecture §5.1): the one its owner gave it, else its plugin's name and the rest of
+  its id ("TP-Link Tapo · Desk" for `tapo_desk`). The forms to add one and to change its
+  settings have a "Connection name" field above the plugin's form, its default as the
+  placeholder (`defaultName`, worded as the hub does); a changed name is sent with
+  `connections.rename` before the settings, and an emptied one names it after its plugin
+  again.
 - A connection's row lists its setup actions (architecture §4.7) as buttons under its
   name, each labelled by the operation's description, while the connection runs. The shell
   calls one on its connection with no arguments; an `OpenUrl` result opens in the same tab,

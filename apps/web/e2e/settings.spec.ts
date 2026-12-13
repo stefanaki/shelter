@@ -50,7 +50,7 @@ test("a connection's settings form", async ({ page }) => {
   await openShell(page, "/#/settings/connections");
   await page
     .getByRole("listitem")
-    .filter({ hasText: "tapo_desk" })
+    .filter({ hasText: "TP-Link Tapo · Desk" })
     .getByRole("button", { name: "Change settings" })
     .click();
   const form = page.getByRole("dialog");

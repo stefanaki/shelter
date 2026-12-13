@@ -7,7 +7,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ConnectionAdminOut,
-  JsonValue,
   OpenUrl,
   PluginOut,
   SetupOut,
@@ -36,6 +35,7 @@ import {
   ChangeDialog,
   GuestsDialog,
   type AddArgs,
+  type ChangeArgs,
 } from "./ConnectionDialogs";
 import { Nothing } from "./List";
 
@@ -134,7 +134,7 @@ export function Connections() {
             return (
               <ListRow
                 key={c.id}
-                title={c.id === c.plugin ? c.name : `${c.name} · ${c.id}`}
+                title={c.name}
                 meta={describe(c, plugin, t)}
                 actions={
                   <>
@@ -214,13 +214,17 @@ export function Connections() {
           connection={open.connection}
           plugin={byId.get(open.connection.plugin)!}
           onClose={close}
-          onSave={(settings: Record<string, JsonValue>) =>
-            save(() =>
-              adminQuery("connections.change", {
-                id: open.connection.id,
-                settings,
-              }),
-            )
+          onSave={({ settings, name }: ChangeArgs) =>
+            save(async () => {
+              const id = open.connection.id;
+              // The name first: it applies at once, and the change restarts the connection.
+              if (name !== undefined)
+                await adminQuery("connections.rename", {
+                  id,
+                  name: name || null,
+                });
+              await adminQuery("connections.change", { id, settings });
+            })
           }
         />
       ) : null}
@@ -237,7 +241,7 @@ export function Connections() {
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title={t("settings.removeTitle", { name: removing?.id ?? "" })}
+        title={t("settings.removeTitle", { name: removing?.name ?? "" })}
         description={t("settings.removeText")}
         operations={hubOperations}
         target="connections"

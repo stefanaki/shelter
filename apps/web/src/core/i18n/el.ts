@@ -44,6 +44,9 @@ export const el: Record<MessageKey, string> = {
   "settings.starting": "Ξεκινά…",
   "settings.add": "Προσθήκη",
   "settings.plugin": "Πρόσθετο",
+  "settings.connectionName": "Όνομα σύνδεσης",
+  "settings.connectionNameHint":
+    "Πώς λέγεται όπου αναφέρεται. Αφήστε το κενό για να πάρει το όνομα του πρόσθετου.",
   "settings.connectionId": "Αναγνωριστικό",
   "settings.connectionIdHint":
     "Πεζά, όπως tapo_office. Αφήστε το κενό για το επόμενο ελεύθερο.",

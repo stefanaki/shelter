@@ -40,6 +40,9 @@ export const en = {
   "settings.starting": "Starting…",
   "settings.add": "Add",
   "settings.plugin": "Plugin",
+  "settings.connectionName": "Connection name",
+  "settings.connectionNameHint":
+    "What it is called wherever it is named. Leave it empty to name it after its plugin.",
   "settings.connectionId": "Id",
   "settings.connectionIdHint":
     "Lowercase, like tapo_office. Leave it empty for the next free one.",

@@ -125,6 +125,8 @@ beforeEach(() => {
   listed = [
     conn("tapo"),
     conn("tapo_office", {
+      name: "TP-Link Tapo · Office",
+      default_name: "TP-Link Tapo · Office",
       health: {
         level: "degraded",
         problem: "UI bundle: manifest.json does not parse",
@@ -193,7 +195,7 @@ const press = (name: string, within_: HTMLElement = document.body) =>
 
 test("lists the connections with their health problems, each call to the connections namespace", async () => {
   render(<Connections />);
-  expect(await screen.findByText("TP-Link Tapo · tapo_office")).toBeTruthy();
+  expect(await screen.findByText("TP-Link Tapo · Office")).toBeTruthy();
   expect(
     screen.getByText("UI bundle: manifest.json does not parse"),
   ).toBeTruthy();
@@ -206,10 +208,12 @@ test("lists the connections with their health problems, each call to the connect
 
 test("changing sends the stored settings with the changed field; a stored secret is kept", async () => {
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
-  press("Change settings", row("TP-Link Tapo · tapo_office"));
+  await screen.findByText("TP-Link Tapo · Office");
+  press("Change settings", row("TP-Link Tapo · Office"));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("tapo_office settings")).toBeTruthy();
+  expect(
+    within(dialog).getByText("TP-Link Tapo · Office settings"),
+  ).toBeTruthy();
   expect(
     within(within(dialog).getByRole("group", { name: "Password" })).getByText(
       "Saved",
@@ -235,7 +239,7 @@ test("changing sends the stored settings with the changed field; a stored secret
 test("a refused change keeps the form open and shows why on its fields, not in a toast", async () => {
   failing = "connections.change";
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   press("Change settings", row("TP-Link Tapo"));
   const dialog = await screen.findByRole("dialog");
   press("Save", dialog);
@@ -251,7 +255,7 @@ test("a change while offline says so in the form, not in a toast", async () => {
   failing = "connections.change";
   offline = true;
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   press("Change settings", row("TP-Link Tapo"));
   const dialog = await screen.findByRole("dialog");
   press("Save", dialog);
@@ -264,7 +268,7 @@ test("a change while offline says so in the form, not in a toast", async () => {
 test("a refused add shows the hub's message in the form", async () => {
   failing = "connections.add";
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Email"), {
@@ -305,15 +309,15 @@ test("opening another connection's settings draws its own form", async () => {
     }),
   );
   const dialog = await screen.findByRole("dialog");
-  expect(await within(dialog).findByText("webcam settings")).toBeTruthy();
+  expect(await within(dialog).findByText("Webcam settings")).toBeTruthy();
   expect(within(dialog).getByLabelText("Camera")).toBeTruthy();
 });
 
 test("the switch turns a connection off", async () => {
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   fireEvent.click(
-    within(row("TP-Link Tapo · tapo_office")).getByRole("switch", {
+    within(row("TP-Link Tapo · Office")).getByRole("switch", {
       name: "On",
     }),
   );
@@ -341,10 +345,10 @@ test("a connection that is off says so", async () => {
 
 test("removing a connection asks first", async () => {
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
-  press("Remove", row("TP-Link Tapo · tapo_office"));
+  await screen.findByText("TP-Link Tapo · Office");
+  press("Remove", row("TP-Link Tapo · Office"));
   const ask = await screen.findByRole("alertdialog");
-  expect(within(ask).getByText("Remove tapo_office?")).toBeTruthy();
+  expect(within(ask).getByText("Remove TP-Link Tapo · Office?")).toBeTruthy();
   expect(changes()).toEqual([]);
   press("Remove", ask);
   await waitFor(() =>
@@ -361,7 +365,7 @@ test("removing a connection asks first", async () => {
 
 test("adding a connection sends the plugin, the id and its settings, and no untouched default", async () => {
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.change(within(dialog).getByPlaceholderText("tapo_2"), {
@@ -382,9 +386,65 @@ test("adding a connection sends the plugin, the id and its settings, and no unto
   });
 });
 
+test("a connection is named as it is added, its default as the placeholder", async () => {
+  render(<Connections />);
+  await screen.findByText("TP-Link Tapo · Office");
+  press("Add a connection");
+  const dialog = await screen.findByRole("dialog");
+  const name = within(dialog).getByLabelText("Connection name");
+  expect(name.getAttribute("placeholder")).toBe("TP-Link Tapo · 2");
+  fireEvent.change(within(dialog).getByPlaceholderText("tapo_2"), {
+    target: { value: "tapo_hall" },
+  });
+  expect(name.getAttribute("placeholder")).toBe("TP-Link Tapo · Hall");
+  fireEvent.change(name, { target: { value: "  Hall lights " } });
+  fireEvent.change(within(dialog).getByLabelText("Email"), {
+    target: { value: "new@example.com" },
+  });
+  fireEvent.change(within(dialog).getByLabelText("Password"), {
+    target: { value: "hunter2" },
+  });
+  press("Add", dialog);
+  await waitFor(() => expect(changes()).toHaveLength(1));
+  expect(changes()[0]!.args).toMatchObject({
+    id: "tapo_hall",
+    name: "Hall lights",
+  });
+});
+
+test("a changed name is sent before the settings; emptied, the plugin names it again", async () => {
+  listed = [
+    conn("tapo_office", {
+      name: "Office lamps",
+      own_name: "Office lamps",
+      default_name: "TP-Link Tapo · Office",
+    }),
+  ];
+  render(<Connections />);
+  await screen.findByText("Office lamps");
+  press("Change settings", row("Office lamps"));
+  const dialog = await screen.findByRole("dialog");
+  const name = within(dialog).getByLabelText("Connection name");
+  expect((name as HTMLInputElement).value).toBe("Office lamps");
+  expect(name.getAttribute("placeholder")).toBe("TP-Link Tapo · Office");
+  fireEvent.change(name, { target: { value: "" } });
+  press("Save", dialog);
+  await waitFor(() => expect(changes()).toHaveLength(2));
+  expect(changes().map((c) => [c.op, c.args])).toEqual([
+    ["connections.rename", { id: "tapo_office", name: null }],
+    [
+      "connections.change",
+      {
+        id: "tapo_office",
+        settings: { hosts: ["10.0.0.31"], poll_seconds: 30 },
+      },
+    ],
+  ]);
+});
+
 test("adding swaps the form for the chosen plugin, and an empty id lets the hub choose", async () => {
   render(<Connections />);
-  await screen.findByText("TP-Link Tapo · tapo_office");
+  await screen.findByText("TP-Link Tapo · Office");
   press("Add a connection");
   const dialog = await screen.findByRole("dialog");
   fireEvent.keyDown(within(dialog).getByRole("combobox", { name: "Plugin" }), {

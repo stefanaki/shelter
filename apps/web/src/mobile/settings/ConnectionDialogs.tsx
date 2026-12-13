@@ -10,6 +10,7 @@ import type {
 import {
   FormDialog,
   IconButton,
+  labelOf,
   List,
   ListRow,
   ResponsiveDialog,
@@ -51,7 +52,45 @@ const suggestFor =
 export interface AddArgs {
   plugin: string;
   id?: string;
+  name?: string;
   settings: Settings;
+}
+
+/** A connection's name when its owner gives none, as the hub words it: its plugin's name,
+ * and the rest of its id after the plugin's ("TP-Link Tapo · Desk" for `tapo_desk`). */
+export function defaultName(id: string, plugin: PluginOut): string {
+  const rest = id.startsWith(`${plugin.id}_`)
+    ? id.slice(plugin.id.length + 1)
+    : id;
+  return rest === "" || rest === plugin.id
+    ? plugin.name
+    : `${plugin.name} · ${labelOf(rest)}`;
+}
+
+/** The "Connection name" field: what people read it as, its default as the placeholder. */
+function NameField(props: {
+  id: string;
+  value: string;
+  placeholder: string;
+  onChange(value: string): void;
+}) {
+  const t = useHub((s) => s.t);
+  return (
+    <Field className="gap-2">
+      <FieldLabel htmlFor={props.id}>{t("settings.connectionName")}</FieldLabel>
+      <Input
+        id={props.id}
+        value={props.value}
+        maxLength={100}
+        placeholder={props.placeholder}
+        aria-describedby={`${props.id}-hint`}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      <FieldDescription id={`${props.id}-hint`}>
+        {t("settings.connectionNameHint")}
+      </FieldDescription>
+    </Field>
+  );
 }
 
 interface AddProps {
@@ -79,6 +118,7 @@ function AddForm(props: AddProps) {
   const nested = useNestedScreen();
   const [pluginId, setPluginId] = useState(props.plugins[0]?.id ?? "");
   const [id, setId] = useState("");
+  const [name, setName] = useState("");
   const plugin = props.plugins.find((p) => p.id === pluginId);
   const suggest = useMemo(() => suggestFor(pluginId), [pluginId]);
   if (!plugin) return null;
@@ -115,6 +155,15 @@ function AddForm(props: AddProps) {
             {t("settings.connectionIdHint")}
           </FieldDescription>
         </Field>
+        <NameField
+          id="add-name"
+          value={name}
+          placeholder={defaultName(
+            id || nextId(plugin.id, props.taken),
+            plugin,
+          )}
+          onChange={setName}
+        />
       </div>
       <SchemaForm
         key={plugin.id}
@@ -123,35 +172,63 @@ function AddForm(props: AddProps) {
         onCancel={props.onClose}
         suggest={suggest}
         onSubmit={(settings) =>
-          props.onAdd({ plugin: plugin.id, ...(id ? { id } : {}), settings })
+          props.onAdd({
+            plugin: plugin.id,
+            ...(id ? { id } : {}),
+            ...(name.trim() ? { name: name.trim() } : {}),
+            settings,
+          })
         }
       />
     </div>
   );
 }
 
+export interface ChangeArgs {
+  settings: Settings;
+  /** The name it is given, blank for none; left out when it did not change. */
+  name?: string;
+}
+
 export function ChangeDialog(props: {
   connection: ConnectionAdminOut;
   plugin: PluginOut;
-  onSave(settings: Settings): Promise<void>;
+  onSave(args: ChangeArgs): Promise<void>;
   onClose(): void;
 }) {
   const t = useHub((s) => s.t);
+  const nested = useNestedScreen();
   const c = props.connection;
   const suggest = useMemo(() => suggestFor(c.plugin, c.id), [c.plugin, c.id]);
+  const [name, setName] = useState(c.own_name ?? "");
+  const renamed = name.trim() !== (c.own_name ?? "");
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && props.onClose()}
-      title={t("settings.changeTitle", { name: c.id })}
+      title={t("settings.changeTitle", { name: c.name })}
     >
+      {/* Outside the form, on its first screen, as the add form's id is. */}
+      <div className={cn("flex min-w-0 flex-col gap-6", nested && "hidden")}>
+        <NameField
+          id="change-name"
+          value={name}
+          placeholder={c.default_name}
+          onChange={setName}
+        />
+      </div>
       <SchemaForm
         form={props.plugin.form}
         stored={c.settings.values}
         secretsSet={c.settings.secrets_set}
         onCancel={props.onClose}
         suggest={suggest}
-        onSubmit={props.onSave}
+        onSubmit={(settings) =>
+          props.onSave({
+            settings,
+            ...(renamed ? { name: name.trim() } : {}),
+          })
+        }
       />
     </FormDialog>
   );
@@ -196,7 +273,7 @@ export function GuestsDialog(props: {
     <ResponsiveDialog
       open
       onOpenChange={(open) => !open && props.onClose()}
-      title={t("settings.guestsTitle", { name: c.id })}
+      title={t("settings.guestsTitle", { name: c.name })}
       description={t("settings.guestsText")}
     >
       {entities.length === 0 && stale.length === 0 ? (
