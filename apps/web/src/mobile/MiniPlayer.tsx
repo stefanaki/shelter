@@ -42,8 +42,9 @@ import { EntityDetail } from "../host/Slot";
 
 type Form = "dock" | "pill";
 
-// `accent` is the pill's own `secondary`, so hover there would not show.
-const PILL_HOVER = "hover:bg-input/50 data-[state=open]:bg-input/50";
+// `accent` is the pill's own `secondary`, so hover there would not show; `input` is a
+// control's edge, too heavy for a fill on light.
+const PILL_HOVER = "hover:bg-foreground/10 data-[state=open]:bg-foreground/10";
 
 function usePlaying(): string[] {
   return useHub(
