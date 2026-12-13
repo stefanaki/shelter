@@ -1,4 +1,4 @@
-import { Input, Label, Stack, Text } from "@shelter/sdk";
+import { Choices, Input, Label, Stack, Text } from "@shelter/sdk";
 import { useId, useState, type ReactNode } from "react";
 import { showScalar } from "./describe";
 import { parseNumber, parseScalar } from "./triggers";
@@ -24,6 +24,28 @@ export function Labelled(props: {
       ) : (
         props.hint && <Text role="muted">{props.hint}</Text>
       )}
+    </Stack>
+  );
+}
+
+/** A short fixed set of options as a labelled row of chips that wraps. */
+export function LabelledChoices(props: {
+  label: string;
+  choices: readonly { id: string; label: string }[];
+  selected: string;
+  onSelect(id: string): void;
+}) {
+  const id = useId();
+  return (
+    <Stack gap={1.5}>
+      <Label id={id}>{props.label}</Label>
+      <Choices
+        label={props.label}
+        labelledBy={id}
+        choices={props.choices}
+        selected={props.selected}
+        onSelect={props.onSelect}
+      />
     </Stack>
   );
 }

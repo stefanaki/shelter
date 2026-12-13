@@ -215,7 +215,11 @@ test("an owner saves a trigger that rises above a number at a path into the valu
   fireEvent.change(screen.getByLabelText("To (optional)"), {
     target: { value: "70" },
   });
-  await choose(screen.getByLabelText("How"), "rises above");
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: "How" })).getByRole("radio", {
+      name: "rises above",
+    }),
+  );
   expect(screen.queryByLabelText("To (optional)")).toBeNull();
   fireEvent.change(screen.getByLabelText("Number"), { target: { value: "-" } });
   fireEvent.change(screen.getByLabelText("Number"), {
@@ -272,7 +276,14 @@ test("an owner edits an automation's triggers and conditions from its view", asy
   fireEvent.change(screen.getByLabelText("What"), {
     target: { value: "volume" },
   });
-  await choose(screen.getByLabelText("Compare"), "above");
+  fireEvent.click(
+    within(screen.getByRole("radiogroup", { name: "Compare" })).getByRole(
+      "radio",
+      {
+        name: "above",
+      },
+    ),
+  );
   fireEvent.change(screen.getByLabelText("Value"), { target: { value: "20" } });
   expect(screen.getByText("Save first, then run it.")).toBeTruthy();
 

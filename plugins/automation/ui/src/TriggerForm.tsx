@@ -27,7 +27,7 @@ import {
 } from "./automations";
 import { dayName } from "./describe";
 import { useT } from "./i18n";
-import { Labelled, NumberInput, ScalarInput } from "./inputs";
+import { Labelled, LabelledChoices, NumberInput, ScalarInput } from "./inputs";
 import {
   crossing,
   crossingOf,
@@ -142,25 +142,18 @@ export function TriggerForm({
             }
           />
           {tr.field && (
-            <Labelled label={t("auto.cross")}>
-              {(id) => (
-                <Select
-                  value={how}
-                  onValueChange={(c) => onChange(crossing(tr, c as Crossing))}
-                >
-                  <SelectTrigger id={id}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CROSSINGS.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {t(`auto.cross.${c}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Labelled>
+            <LabelledChoices
+              label={t("auto.cross")}
+              choices={CROSSINGS.map((c) => ({
+                id: c,
+                label: t(`auto.cross.${c}`),
+              }))}
+              selected={how}
+              onSelect={(id) => {
+                const c = CROSSINGS.find((x) => x === id);
+                if (c) onChange(crossing(tr, c));
+              }}
+            />
           )}
           {tr.field && how === "changes" && (
             <Stack gap={1.5}>
@@ -231,39 +224,25 @@ export function ConditionForm({
             value={c.field}
             onChange={(field) => onChange({ ...c, field })}
           />
-          <Grid columns={2} gap={3}>
-            <Labelled label={t("auto.compare")}>
-              {(id) => (
-                <Select
-                  value={c.op ?? "is"}
-                  onValueChange={(op) =>
-                    onChange({ ...c, op: op as (typeof OPS)[number] })
-                  }
-                >
-                  <SelectTrigger id={id}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {OPS.map((op) => (
-                      <SelectItem key={op} value={op}>
-                        {t(`auto.op.${op}`)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </Labelled>
-            <Labelled label={t("auto.value")}>
-              {(id) => (
-                <ScalarInput
-                  id={id}
-                  value={c.value}
-                  placeholder={t("auto.valueHint")}
-                  onChange={(v) => onChange({ ...c, value: v ?? "" })}
-                />
-              )}
-            </Labelled>
-          </Grid>
+          <LabelledChoices
+            label={t("auto.compare")}
+            choices={OPS.map((op) => ({ id: op, label: t(`auto.op.${op}`) }))}
+            selected={c.op ?? "is"}
+            onSelect={(id) => {
+              const op = OPS.find((x) => x === id);
+              if (op) onChange({ ...c, op });
+            }}
+          />
+          <Labelled label={t("auto.value")}>
+            {(id) => (
+              <ScalarInput
+                id={id}
+                value={c.value}
+                placeholder={t("auto.valueHint")}
+                onChange={(v) => onChange({ ...c, value: v ?? "" })}
+              />
+            )}
+          </Labelled>
         </Stack>
       );
     case "time":
