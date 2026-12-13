@@ -79,6 +79,7 @@ export function ResponsiveDialog({
   const t = useSdkT();
   const wide = useMediaQuery(MD_UP);
   const body = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const stepped = useRef(false);
   const waitsId = useId();
@@ -135,6 +136,15 @@ export function ResponsiveDialog({
     event.preventDefault();
     initialFocus.current.focus({ preventScroll: true }); // a tall dialog opens at its top
   };
+  // vaul leaves the focus where it was, behind the sheet, so Tab walked the page that
+  // `aria-hidden` hides. The sheet takes it, not its first field: a field would bring up a
+  // phone's keyboard. Radix's trap then holds it inside.
+  const focusSheet = (event: Event) => {
+    event.preventDefault();
+    if (initialFocus?.current)
+      initialFocus.current.focus({ preventScroll: true });
+    else sheet.current?.focus({ preventScroll: true });
+  };
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -177,10 +187,11 @@ export function ResponsiveDialog({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent
+        ref={sheet}
         data-dialog="drawer"
         data-size={size}
-        className={cn(size === "fixed" && "h-[80dvh]")}
-        onOpenAutoFocus={focusOnOpen}
+        className={cn(size === "fixed" && "h-[80dvh]", "outline-hidden")}
+        onOpenAutoFocus={focusSheet}
         onEscapeKeyDown={keepOpen}
         onKeyDown={goBack}
       >

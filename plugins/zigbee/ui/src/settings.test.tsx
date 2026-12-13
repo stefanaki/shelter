@@ -322,11 +322,12 @@ test("opened at a value, the detail shows its field focused, named by its label"
 });
 
 test("opened at a read-only value, or by a guest, the detail leaves the focus alone", () => {
+  // Where the sheet put it as it opened: on the sheet.
   show(SETTINGS, { at: "device_temperature" });
-  expect(document.activeElement).toBe(document.body);
+  expect(document.activeElement).toBe(screen.getByRole("dialog"));
   cleanup();
   show(SETTINGS, { at: "sound_volume", role: "guest" });
-  expect(document.activeElement).toBe(document.body);
+  expect(document.activeElement).toBe(screen.getByRole("dialog"));
 });
 
 test("a switch sends the device's own value, says it saves, then that it saved", async () => {

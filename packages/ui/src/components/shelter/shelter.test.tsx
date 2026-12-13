@@ -58,6 +58,41 @@ describe("ResponsiveDialog", () => {
     expect(screen.getByText("controls")).toBeDefined();
   });
 
+  it("as a Drawer takes the focus as it opens, and holds it", async () => {
+    screenWidth(390);
+    fakeHost();
+    function Behind() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <button>Behind</button>
+          <ResponsiveDialog
+            open={open}
+            onOpenChange={setOpen}
+            title="Desk lamp"
+          >
+            <button>Inside</button>
+          </ResponsiveDialog>
+        </>
+      );
+    }
+    render(<Behind />);
+    const opener = screen.getByRole("button", { name: "Open" });
+    act(() => opener.focus());
+    fireEvent.click(opener);
+
+    const drawer = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(drawer.contains(document.activeElement)).toBe(true),
+    );
+    // A field would bring up a phone's keyboard: the sheet itself takes the focus.
+    expect(document.activeElement).toBe(drawer);
+
+    act(() => document.querySelector<HTMLElement>("button")!.focus());
+    expect(drawer.contains(document.activeElement)).toBe(true);
+  });
+
   it("is a Dialog from md", () => {
     screenWidth(1024);
     dialog();
