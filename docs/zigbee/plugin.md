@@ -510,9 +510,9 @@ pairing page and adds or removes entities.
     the battery with the device card's glyph and the link as signal bars (its quality, "76
     of 255, fair", in their tooltip), a low battery and a weak link in the warning colour,
     its last seen (how long ago, and the moment on a second line while its row is hovered
-    or focused), its firmware (its build, else its OTA image as a number, "Image 3", and a
-    badge only while an update is there to have: available, scheduled, or its percent and
-    time left) and its availability (a dot and a word). Its header stays at
+    or focused), its firmware (its build, else its OTA image as the detail shows it, "Image
+    0x00000003", and a badge only while an update is there to have: available, scheduled,
+    or its percent and time left) and its availability (a dot and a word). Its header stays at
     the top while the page scrolls; each column sorts from its header (ascending, then
     descending; `aria-sort` and a polite line say which), a device with no value for the
     column last either way, alike ones by name. Below it, a card for each device with the
