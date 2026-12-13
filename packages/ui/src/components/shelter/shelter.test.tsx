@@ -343,6 +343,30 @@ describe("ConfirmDialog", () => {
     expect(confirm.className).not.toContain("bg-primary");
   });
 
+  it("stays open on Escape while its call is on its way", async () => {
+    const host = fakeHost([entity("test.door", "test.lock", { locked: true })]);
+    const onOpenChange = vi.fn();
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={onOpenChange}
+        title="Unlock?"
+        operations={fixture}
+        target="test.door"
+        op="test.lock.unlock"
+        args={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(host.calls).toHaveLength(1));
+
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(onOpenChange).not.toHaveBeenCalled();
+
+    await act(async () => host.calls[0]!.resolve({}));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("shows its change at once, waits with a spinner, and rolls back a refusal", async () => {
     const host = fakeHost([entity("test.door", "test.lock", { locked: true })]);
     render(
