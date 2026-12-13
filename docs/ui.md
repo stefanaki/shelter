@@ -308,8 +308,10 @@ export default {
   its change to `call` and needs none of it. `fakeHost`'s `setValue` is the hub's state,
   and it has no clock, so an answered change whose state never comes stays.
   `useQuery(target, op, args, {refresh})` calls while the page is visible, again every `refresh` seconds (at least 5)
-  when given, keeps its last data when a call fails, and makes no call while `target` is
-  unset. `ConfirmDialog` (§6) takes the map's `operations` and calls through it, typed the
+  when given, keeps its last data when a call fails, asks again when the hub comes back
+  after a failure, and makes no call while `target` is unset. It never gives another
+  query's data, not even for the render before a new target's or args' call: that state is
+  loading. Its `reload()` asks again (a Retry), keeping the data until the answer. `ConfirmDialog` (§6) takes the map's `operations` and calls through it, typed the
   same way. The untyped `call` is for an
   operation id known only at run time (a setup action, an automation's step). A map's
   `useQuery` is a member (`tapo.useQuery(…)`), not a name of its own, so the rules of hooks

@@ -1,5 +1,5 @@
 import { hostState, type CallOptions } from "./host";
-import { useQuery, type QueryOptions, type QueryState } from "./query";
+import { useQuery, type Query, type QueryOptions } from "./query";
 
 /** One entry of an operations map: the operation's arguments and its result. */
 export interface Operation {
@@ -28,7 +28,7 @@ export interface Operations<Ops extends Record<keyof Ops, Operation>> {
     op: Op,
     args: Ops[Op]["args"],
     options?: QueryOptions,
-  ): QueryState<Ops[Op]["result"]>;
+  ): Query<Ops[Op]["result"]>;
 }
 
 export function operations<
@@ -41,9 +41,7 @@ export function operations<
     query: (target, op, args) =>
       hostState().query(target, op, args) as Promise<Ops[typeof op]["result"]>,
     useQuery: (target, op, args, options) =>
-      useQuery(target, op, args, options) as QueryState<
-        Ops[typeof op]["result"]
-      >,
+      useQuery(target, op, args, options) as Query<Ops[typeof op]["result"]>,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hostState, useHost } from "./host";
 
 export interface QueryState<T> {
@@ -9,6 +9,11 @@ export interface QueryState<T> {
   loading: boolean;
 }
 
+/** `useQuery`'s state, and a way to ask again (a failed list's Retry). */
+export interface Query<T> extends QueryState<T> {
+  reload(): void;
+}
+
 export interface QueryOptions {
   /** Seconds between calls; at least 5. Without it, the query is called once. */
   refresh?: number;
@@ -16,27 +21,30 @@ export interface QueryOptions {
 
 const MIN_REFRESH_S = 5;
 
-/** No call while `target` is unset. New `args` call again; equal ones do not. */
+/** No call while `target` is unset. New `args` call again; equal ones do not. Another
+ * query's data is never shown, not even for the render before its effect runs. */
 export function useQuery(
   target: string | null | undefined,
   op: string,
   args: object,
   options: QueryOptions = {},
-): QueryState<unknown> {
+): Query<unknown> {
   const { refresh } = options;
   // One string, so a new but equal `args` object does not start over.
   const key = JSON.stringify([target ?? null, op, args]);
   const online = useHost((s) => s.online ?? true);
   const [reconnects, setReconnects] = useState(0);
+  const [round, setRound] = useState(0);
+  const reload = useCallback(() => setRound((n) => n + 1), []);
   const wasOnline = useRef(online);
   // The query the state belongs to: a retry keeps its data, another query starts over.
-  const loadedKey = useRef<string | null>(null);
-  const [state, setState] = useState<QueryState<unknown>>({
+  const [state, setState] = useState<QueryState<unknown> & { key: string }>({
+    key,
     data: null,
     error: null,
     loading: true,
   });
-  const failed = state.error !== null;
+  const failed = state.key === key && state.error !== null;
 
   useEffect(() => {
     const cameBack = !wasOnline.current && online;
@@ -50,12 +58,10 @@ export function useQuery(
       string,
       object,
     ];
-    const retry = loadedKey.current === key;
-    loadedKey.current = key;
     setState((s) =>
-      retry && s.data !== null
-        ? { data: s.data, error: null, loading: false }
-        : { data: null, error: null, loading: true },
+      s.key === key && s.data !== null
+        ? { ...s, error: null, loading: false }
+        : { key, data: null, error: null, loading: true },
     );
     if (!target) return;
     let alive = true;
@@ -73,11 +79,16 @@ export function useQuery(
       try {
         const data = await hostState().query(target, op, args);
         if (!current()) return;
-        setState({ data, error: null, loading: false });
+        setState({ key, data, error: null, loading: false });
       } catch (err) {
         if (!current()) return;
         const message = err instanceof Error ? err.message : String(err);
-        setState((s) => ({ data: s.data, error: message, loading: false }));
+        setState((s) => ({
+          key,
+          data: s.key === key ? s.data : null,
+          error: message,
+          loading: false,
+        }));
       }
       if (current() && refresh !== undefined) {
         timer = setTimeout(
@@ -101,7 +112,14 @@ export function useQuery(
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [key, refresh, reconnects]);
+  }, [key, refresh, reconnects, round]);
 
-  return state;
+  if (state.key !== key)
+    return { data: null, error: null, loading: true, reload };
+  return {
+    data: state.data,
+    error: state.error,
+    loading: state.loading,
+    reload,
+  };
 }

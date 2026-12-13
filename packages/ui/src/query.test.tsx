@@ -187,3 +187,41 @@ test("an older reply never replaces a newer one", async () => {
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   expect(host.calls).toHaveLength(3); // one refresh timer, not two
 });
+
+test("another query's data is never drawn, not even for one render", async () => {
+  const drawn: string[] = [];
+  function Seen({ hours }: { hours: number }) {
+    const { data } = useQuery("k8s", "k8s.cpu", { hours });
+    drawn.push(`${hours}:${data ? (data as { cores: number }).cores : "-"}`);
+    return null;
+  }
+  const { rerender } = render(<Seen hours={6} />);
+  host.calls[0]!.resolve(cpu(2));
+  await flush();
+  rerender(<Seen hours={24} />);
+  await flush();
+
+  expect(drawn).toContain("6:2");
+  expect(drawn.filter((d) => d.startsWith("24:"))).not.toContain("24:2");
+});
+
+test("reload asks again, with the data kept until the answer", async () => {
+  let reload = () => {};
+  function Reloads() {
+    const query = useQuery("k8s", "k8s.cpu", {});
+    reload = query.reload;
+    return <p>{query.data ? "has data" : "none"}</p>;
+  }
+  render(<Reloads />);
+  host.calls[0]!.reject("timed out");
+  await flush();
+  act(() => reload());
+  expect(host.calls).toHaveLength(2);
+  host.calls[1]!.resolve(cpu(2));
+  await flush();
+  expect(screen.getByText("has data")).toBeTruthy();
+
+  act(() => reload());
+  expect(host.calls).toHaveLength(3);
+  expect(screen.getByText("has data")).toBeTruthy();
+});
