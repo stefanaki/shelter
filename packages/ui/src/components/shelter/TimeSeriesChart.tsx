@@ -9,7 +9,13 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-import { formatNumber, intlTag, useLocale, type Locale } from "../../i18n";
+import {
+  formatNumber,
+  intlTag,
+  useLocale,
+  useSdkT,
+  type Locale,
+} from "../../i18n";
 import type { QueryState } from "../../query";
 import type { Series, SeriesData } from "../../wire.gen";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "../ui/chart";
@@ -57,10 +63,13 @@ type Row = Record<string, number | null>;
 
 function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
   const locale = useLocale();
+  const t = useSdkT();
+  // The summed rest is a word of the SDK's, not the hub's key (U24).
+  const nameOf = (s: Series) => (s.name === OTHER ? t("chart.other") : s.name);
   const config: ChartConfig = Object.fromEntries(
     data.series.map((s, i) => [
       keyOf(i),
-      { label: s.name, color: colourOf(s, i) },
+      { label: nameOf(s), color: colourOf(s, i) },
     ]),
   );
   const rows: Row[] = data.times.map((t, j) => ({
@@ -111,7 +120,7 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
     <ChartTooltip
       key="tooltip"
       isAnimationActive={false}
-      content={<Tip data={data} locale={locale} when={when} />}
+      content={<Tip data={data} locale={locale} when={when} nameOf={nameOf} />}
     />,
   ];
   const last = data.times.length - 1;
@@ -125,7 +134,7 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
               <Area
                 key={keyOf(i)}
                 dataKey={keyOf(i)}
-                name={s.name}
+                name={nameOf(s)}
                 type="monotone"
                 stackId="stack"
                 stroke={`var(--color-${keyOf(i)})`}
@@ -142,7 +151,7 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
               <Line
                 key={keyOf(i)}
                 dataKey={keyOf(i)}
-                name={s.name}
+                name={nameOf(s)}
                 type="monotone"
                 stroke={`var(--color-${keyOf(i)})`}
                 strokeWidth={2}
@@ -161,7 +170,7 @@ function Chart({ data, stacked }: { data: SeriesData; stacked: boolean }) {
             data-colour={colourOf(s, i)}
           >
             <Swatch colour={colourOf(s, i)} />
-            <span className="truncate text-muted-foreground">{s.name}</span>
+            <span className="truncate text-muted-foreground">{nameOf(s)}</span>
             <span className="font-mono tabular-nums">
               {formatNumber(s.values[last], locale, data.unit)}
             </span>
@@ -198,20 +207,22 @@ function Tip({
   data,
   locale,
   when,
+  nameOf,
 }: Partial<Pick<TooltipContentProps<number, string>, "active" | "label">> & {
   data: SeriesData;
   locale: Locale;
   when(s: number): string;
+  nameOf(s: Series): string;
 }): ReactNode {
   if (!active || typeof label !== "number") return null;
   const at = data.times.indexOf(label);
   return (
-    <div className="grid min-w-32 gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl">
+    <div className="grid min-w-32 gap-1.5 rounded-lg border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-popover">
       <span className="font-medium">{when(label)}</span>
       {data.series.map((s, i) => (
         <div key={keyOf(i)} className="flex items-center gap-2">
           <Swatch colour={colourOf(s, i)} />
-          <span className="flex-1 text-muted-foreground">{s.name}</span>
+          <span className="flex-1 text-muted-foreground">{nameOf(s)}</span>
           <span className="font-mono tabular-nums">
             {formatNumber(s.values[at], locale, data.unit)}
           </span>

@@ -1,5 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatNumber } from "../../i18n";
 import { useQuery, type QueryState } from "../../query";
 import { fakeHost } from "../../testing";
@@ -122,12 +122,22 @@ describe("TimeSeriesChart", () => {
     const items = within(legend).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual([
       "kube-system1.5 cores",
-      "other—",
+      "Other—",
     ]);
     expect(items.map((li) => li.dataset.colour)).toEqual([
       "var(--chart-1)",
       "var(--muted-foreground)",
     ]);
+  });
+
+  it("names the summed rest in the person's words", () => {
+    fakeHost([], { locale: "el" });
+    render(<TimeSeriesChart title="CPU" query={ok(SERIES)} stacked />);
+    expect(
+      within(screen.getByRole("list"))
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["kube-system1,5 cores", "Άλλα—"]);
   });
 
   it("says when it has no series, is loading, or failed", () => {
@@ -147,6 +157,8 @@ describe("TimeSeriesChart", () => {
 });
 
 describe("a query's data", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   function Pods() {
     return <DataTable title="Pods" query={useQuery("k8s", "k8s.pods", {})} />;
   }
@@ -163,18 +175,20 @@ describe("a query's data", () => {
     expect(screen.getByRole("cell", { name: "crashy-7d9f" })).toBeTruthy();
   });
 
-  it("of another kind is an error", async () => {
+  it("of another kind is an error in words, and what came goes to the console", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const host = fakeHost();
     render(<Cpu />);
     await act(async () => host.calls[0]!.resolve(TABLE));
     expect(
-      within(screen.getByRole("alert")).getByText(
-        "expected series data, got table",
-      ),
+      within(screen.getByRole("alert")).getByText("It got data it can't show"),
     ).toBeTruthy();
+    expect(screen.queryByText(/expected/)).toBeNull();
+    expect(logged).toHaveBeenCalledWith("CPU: expected series data, got table");
   });
 
   it("is an error when the reply is not data", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const host = fakeHost();
     render(
       <>
@@ -188,8 +202,12 @@ describe("a query's data", () => {
     });
     const alerts = screen.getAllByRole("alert").map((a) => a.textContent);
     expect(alerts).toEqual([
-      expect.stringContaining("expected series data, got null"),
-      expect.stringContaining("expected table data, got string"),
+      expect.stringContaining("It got data it can't show"),
+      expect.stringContaining("It got data it can't show"),
+    ]);
+    expect(logged.mock.calls).toEqual([
+      ["CPU: expected series data, got null"],
+      ["Pods: expected table data, got string"],
     ]);
   });
 });

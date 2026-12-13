@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useSdkT } from "../../i18n";
 import type { QueryState } from "../../query";
 import type { SeriesData, TableData } from "../../wire.gen";
@@ -33,19 +33,22 @@ function isKind<K extends QueryData["kind"]>(
 }
 
 /** The query's state with its data checked against `kind`: `useQuery` passes on the result
- * as the hub sent it. */
+ * as the hub sent it. A result of another kind is a failure, and `mismatch` says what came
+ * for the console: a person reads only that the card can't draw it (U24). */
 function ofKind<K extends QueryData["kind"]>(
   query: QueryState<unknown>,
   kind: K,
-): QueryState<DataOf<K>> {
+  wrongKind: string,
+): QueryState<DataOf<K>> & { mismatch: string | null } {
   const { data, error, loading } = query;
   if (loading || (data === null && error !== null))
-    return { data: null, error, loading };
-  if (isKind(data, kind)) return { data, error, loading };
+    return { data: null, error, loading, mismatch: null };
+  if (isKind(data, kind)) return { data, error, loading, mismatch: null };
   return {
     data: null,
-    error: `expected ${kind} data, got ${kindOf(data)}`,
+    error: wrongKind,
     loading,
+    mismatch: `expected ${kind} data, got ${kindOf(data)}`,
   };
 }
 
@@ -58,7 +61,14 @@ export function QueryCard<K extends QueryData["kind"]>({
   children,
 }: QueryCardProps<K>) {
   const t = useSdkT();
-  const { data, error, loading } = ofKind(query, kind);
+  const { data, error, loading, mismatch } = ofKind(
+    query,
+    kind,
+    t("query.wrongKind"),
+  );
+  useEffect(() => {
+    if (mismatch) console.error(`${String(title)}: ${mismatch}`);
+  }, [mismatch, title]);
   let body: ReactNode;
   if (loading) body = <LoadingState />;
   else if (data === null)
