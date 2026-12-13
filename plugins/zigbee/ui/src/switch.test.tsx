@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { CardSizes } from "@shelter/sdk";
+import { powerTone, type CardSizes } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import ZigbeeUi from "./index";
@@ -171,4 +171,25 @@ test("a relay's detail has no history, and switches the device's other relays", 
 test("a plug alone on its device lists no other switches", () => {
   show(PLUG);
   expect(screen.queryByText("Its other switches")).toBeNull();
+});
+
+test("a switch that is on is warm by what it draws; off, unknown or offline, none", () => {
+  const tone = ZigbeeUi.entities["zigbee.switch"].tone!;
+  const plug = (
+    value: Partial<SwitchState>,
+    status: "live" | "offline" = "live",
+  ) =>
+    entity(
+      PLUG,
+      "zigbee.switch",
+      {},
+      {
+        state: { status, value: { ...METERED, ...value }, at: 0 },
+      },
+    );
+  expect(tone(plug({}))).toEqual(powerTone(412.6));
+  expect(tone(plug({ power: null }))).toEqual(powerTone());
+  expect(tone(plug({ on: false }))).toBeNull();
+  expect(tone(plug({ on: null }))).toBeNull();
+  expect(tone(plug({}, "offline"))).toBeNull();
 });

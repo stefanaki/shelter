@@ -2,6 +2,7 @@ import {
   type CardSize,
   type Entity,
   Grid,
+  type Tone,
   Inline,
   Section,
   Stack,
@@ -488,4 +489,20 @@ function ClimateStatus({
       </div>
     </Section>
   );
+}
+
+// The theme's `heat` and `cool` on the dark scheme; the frame reads each again on both.
+const ACTIVITY_TONE: Record<"heating" | "cooling", Tone> = {
+  heating: { rgb: [255, 117, 64] },
+  cooling: { rgb: [56, 189, 248] },
+};
+
+/** Warm while it heats, cold while it cools; idle, off or not known, none. */
+export function climateTone(entity: Entity): Tone | null {
+  const v = stateOf<ClimateState>(entity);
+  if (!v || isOffline(entity)) return null;
+  const activity = activityOf(v);
+  return activity === "heating" || activity === "cooling"
+    ? ACTIVITY_TONE[activity]
+    : null;
 }

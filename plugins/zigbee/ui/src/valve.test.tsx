@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { DropIcon, DropSlashIcon, PipeIcon } from "@phosphor-icons/react";
-import { stateOf, type CardSizes, type Entity } from "@shelter/sdk";
+import { signalTone, stateOf, type CardSizes, type Entity } from "@shelter/sdk";
 import { Card, Detail, entity, fakeHost } from "@shelter/sdk/testing";
 import { expect, test } from "vitest";
 import ZigbeeUi from "./index";
@@ -295,4 +295,14 @@ test("a valve reads in Greek", () => {
   act(() => host.setLocale("el"));
   expect(screen.getByText("Ανοιχτή")).toBeTruthy();
   expect(screen.getByText("Χωρίς νερό")).toBeTruthy();
+});
+
+test("a valve whose supply is dry warns; one with water, or not knowing, does not", () => {
+  const tone = ZigbeeUi.entities["zigbee.valve"].tone!;
+  const valve = (value: ValveState) =>
+    entity(VALVE, "zigbee.valve", { ...value });
+  expect(tone(valve(MAINS))).toEqual(signalTone("warning", 0.6));
+  expect(tone(valve({ ...MAINS, dry: false }))).toBeNull();
+  expect(tone(valve(GARDEN))).toBeNull();
+  expect(tone(valve(BARE))).toBeNull();
 });

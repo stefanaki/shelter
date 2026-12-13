@@ -8,10 +8,12 @@ import {
   Stack,
   stateOf,
   Switch,
+  powerTone,
   useEntities,
   useLocale,
   type CardSize,
   type Entity,
+  type Tone,
 } from "@shelter/sdk";
 import { useCallback, type ReactNode } from "react";
 import { isOffline, usePending, zigbee, type Pending } from "./calls";
@@ -242,4 +244,11 @@ function OtherSwitch({ entity }: { entity: Entity }) {
       }
     />
   );
+}
+
+/** Warm while it is on, by what it draws when it measures that; off or not known, none. */
+export function switchTone(entity: Entity): Tone | null {
+  const v = stateOf<SwitchState>(entity);
+  if (v?.on !== true || isOffline(entity)) return null;
+  return powerTone(v.power);
 }

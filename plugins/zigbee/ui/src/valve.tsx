@@ -12,7 +12,9 @@ import {
   Section,
   Stack,
   Text,
+  type Tone,
   cn,
+  signalTone,
   stateOf,
   useEntity,
   useLocale,
@@ -448,4 +450,14 @@ function ValveButton({
       {label}
     </Button>
   );
+}
+
+// No supply wants a look, not help: as faint as a sensor's warning.
+const DRY_LEVEL = 0.6;
+
+/** A warning while its supply is dry. A leak is its sensor's alarm, on that card. */
+export function valveTone(entity: Entity): Tone | null {
+  const v = stateOf<ValveState>(entity);
+  if (!v || isOffline(entity)) return null;
+  return v.dry === true ? signalTone("warning", DRY_LEVEL) : null;
 }

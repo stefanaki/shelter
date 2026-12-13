@@ -445,3 +445,17 @@ test("a climate reads in Greek", () => {
   expect(screen.getByText("Θερμαίνει")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Αύξηση" })).toBeTruthy();
 });
+
+test("a climate is toned warm while it heats and cold while it cools; idle or off, none", () => {
+  const tone = climateUi.tone!;
+  const at = (value: Partial<ClimateState>) =>
+    tone(entity(CLIMATE, "zigbee.climate", { ...HALL, ...value }));
+  const heating = at({});
+  const cooling = at({ system_mode: "cool", running_state: "cool" });
+  expect(heating).not.toBeNull();
+  expect(cooling).not.toBeNull();
+  expect(cooling).not.toEqual(heating);
+  expect(at({ running_state: "idle" })).toBeNull();
+  expect(at({ system_mode: "off" })).toBeNull();
+  expect(at({ running_state: null })).toBeNull();
+});

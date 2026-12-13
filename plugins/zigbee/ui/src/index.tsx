@@ -1,5 +1,10 @@
 import { Page, type PluginUi } from "@shelter/sdk";
-import { ClimateCard, ClimateDetail, climateIcon } from "./climate";
+import {
+  ClimateCard,
+  ClimateDetail,
+  climateIcon,
+  climateTone,
+} from "./climate";
 import { CoverCard, CoverDetail } from "./cover";
 import { DeviceCard, DeviceDetail, deviceIcon } from "./device";
 import { DEVICES_PAGE, DevicesPage } from "./DevicesPage";
@@ -16,8 +21,8 @@ import { PairingPage } from "./PairingPage";
 import { RemoteCard, RemoteDetail } from "./remote";
 import { SirenCard, SirenDetail, sirenTone } from "./siren";
 import { SensorCard, SensorDetail, sensorIcon, sensorTone } from "./sensor";
-import { SwitchCard, SwitchDetail } from "./switch";
-import { ValveCard, ValveDetail, valveIcon } from "./valve";
+import { SwitchCard, SwitchDetail, switchTone } from "./switch";
+import { ValveCard, ValveDetail, valveIcon, valveTone } from "./valve";
 
 export default {
   entities: {
@@ -32,6 +37,7 @@ export default {
       // Two rows hold everything: a taller card would only add space.
       sizes: { min: [2, 2], default: [4, 2], max: [4, 2] },
       icon: () => KIND_ICON["zigbee.switch"],
+      tone: switchTone,
       card: SwitchCard,
       detail: SwitchDetail,
     },
@@ -76,6 +82,7 @@ export default {
     "zigbee.climate": {
       sizes: { min: [2, 2], default: [4, 2], max: [4, 4] },
       icon: climateIcon,
+      tone: climateTone,
       card: ClimateCard,
       detail: ClimateDetail,
     },
@@ -92,6 +99,7 @@ export default {
       // space.
       sizes: { min: [2, 2], default: [3, 2], max: [4, 3] },
       icon: valveIcon,
+      tone: valveTone,
       card: ValveCard,
       detail: ValveDetail,
     },
