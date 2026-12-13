@@ -11,6 +11,7 @@ import { CallFailed } from "../errors";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
 import {
+  action,
   draw,
   fieldOf,
   input,
@@ -141,19 +142,8 @@ describe("SchemaForm lists of models", () => {
   it("disables moving past either end", () => {
     draw(spotify.form, spotify.values[1]);
     fireEvent.click(row("Players", "pc"));
-    fireEvent.keyDown(screen.getByRole("button", { name: "More for pc" }), {
-      key: "Enter",
-    });
-    expect(
-      screen
-        .getByRole("menuitem", { name: "Move up" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "Move down" })
-        .getAttribute("aria-disabled"),
-    ).toBeNull();
+    expect(action("pc", "Move up").disabled).toBe(true);
+    expect(action("pc", "Move down").disabled).toBe(false);
   });
 
   it("adds and removes a small model's rows of inputs", async () => {
@@ -237,14 +227,7 @@ describe("SchemaForm lists of models", () => {
         .hasAttribute("disabled"),
     ).toBe(true);
     fireEvent.click(row("rules", "x"));
-    fireEvent.keyDown(screen.getByRole("button", { name: "More for x" }), {
-      key: "Enter",
-    });
-    expect(
-      screen
-        .getByRole("menuitem", { name: "Duplicate" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
+    expect(action("x", "Duplicate").disabled).toBe(true);
   });
 
   it("sets a nullable item to None and back from its screen's menu", async () => {

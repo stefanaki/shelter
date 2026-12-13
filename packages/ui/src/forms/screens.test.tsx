@@ -10,6 +10,7 @@ import type { FormSpec, JsonValue } from "../wire.gen";
 import { fakeHost } from "../testing";
 import corpus from "./corpus.gen.json";
 import {
+  action,
   draw,
   fieldOf,
   input,
@@ -138,15 +139,7 @@ describe("SchemaForm screens", () => {
         "This JSON does not fit the fields, so it stays JSON.",
       ),
     ).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("button", { name: "More for first" }), {
-      key: "Enter",
-    });
-    expect(
-      screen
-        .getByRole("menuitem", { name: "Edit the fields" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(action("first", "Edit the fields").disabled).toBe(true);
     expect(await save()).toEqual({ first: { resource: "gpu", extra: 1 } });
   });
 

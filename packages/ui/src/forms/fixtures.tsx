@@ -219,10 +219,13 @@ export const type = (label: string, value: string) =>
 /** The field around a control: its label row, the control and its muted line. */
 export const fieldOf = (label: string) =>
   within(input(label).closest<HTMLElement>("[data-state]")!);
-/** Picks `item` in the menu of the compound field labelled `label`. */
+/** The action `item` of the compound field labelled `label`. */
+export const action = (label: string, item: string) =>
+  within(screen.getByRole("group", { name: `Actions for ${label}` })).getByRole(
+    "button",
+    { name: item },
+  ) as HTMLButtonElement;
+/** Presses the action `item` of the compound field labelled `label`. */
 export function menu(label: string, item: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: `More for ${label}` }), {
-    key: "Enter",
-  });
-  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+  fireEvent.click(action(label, item));
 }

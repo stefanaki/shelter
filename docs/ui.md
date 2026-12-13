@@ -663,14 +663,15 @@ desktop / tablet (md and up)                 phone
   at the top and the back button takes the focus; Save and Cancel stay in the footer, and Save
   saves the whole form. Back, or Escape, goes back one screen, keeps the draft and gives the row
   the focus; Escape on the first screen closes the dialog. A list item's screen is titled by its
-  title field as it is typed, and starts with its place ("Outputs: 2 of 3"), its menu and its
-  own error. The menu moves it up or down (its screen stays, and so does the focus), duplicates
+  title field as it is typed, and starts with its place ("Outputs: 2 of 3"), its actions and
+  its own error. Its actions, buttons in view as every field's are, move it up or down (its screen stays, and so does the focus), duplicates
   it (the copy's screen opens), removes it (back to the list, which takes the focus), and sets a
   nullable item to None and back. The caller's inputs outside the form (a step's action) hide
   while a nested screen shows. Outside a `FormDialog` the form draws its back button, title and
   buttons itself.
-- A compound field (a model, a list, a map, a tuple, a union) has a menu: "Edit as JSON"
-  and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
+- A compound field (a model, a list, a map, a tuple, a union) has its actions as small
+  filled buttons beside its label, never behind a "…" menu (a group named "Actions for
+  {name}"; one not for now is disabled, not hidden): "Edit as JSON" and back to the fields, which works when the JSON fits them (otherwise it stays JSON, with
   a note); and for a nullable one, "Set to None" and "Fill in", which keeps its draft. A
   model that is null, or unset with null as its default, shows None in place of its fields
   and in its row's line (with the Default badge, while unset). "Edit as JSON" on an
